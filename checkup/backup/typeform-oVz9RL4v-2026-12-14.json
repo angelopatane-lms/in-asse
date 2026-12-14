@@ -35,7 +35,7 @@
     "enabled": true,
     "message": "È arrivato un nuovo check-up aziendale.\n\nAzienda: {{field:c_1_1}}\nReferente: {{field:c_1_2}}\nContatto: {{field:c_1_3}}\nSettore: {{field:settore}}\nProblema principale: {{field:problema}}\nDocumenti indicati: {{field:documenti}}\n\nTutte le risposte e i file caricati: https://admin.typeform.com/form/oVz9RL4v/results\n\n{{form:all_answers}}",
     "recipients": [
-     "me@leonardoleone.it"
+     "<email notifiche: vedi impostazioni Typeform>"
     ],
     "subject": "Nuovo check-up compilato: {{field:c_1_1}}"
    }
