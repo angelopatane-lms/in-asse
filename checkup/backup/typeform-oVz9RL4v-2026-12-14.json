@@ -1,6 +1,6 @@
 {
  "id": "oVz9RL4v",
- "type": "form",
+ "type": "quiz",
  "title": "Check-up aziendale – Leone Consulting",
  "workspace": {
   "href": "https://api.typeform.com/workspaces/92FxkJ"
@@ -35,7 +35,7 @@
     "enabled": true,
     "message": "È arrivato un nuovo check-up aziendale.\n\nAzienda: {{field:c_1_1}}\nReferente: {{field:c_1_2}}\nContatto: {{field:c_1_3}}\nSettore: {{field:settore}}\nProblema principale: {{field:problema}}\nDocumenti indicati: {{field:documenti}}\n\nTutte le risposte e i file caricati: https://admin.typeform.com/form/oVz9RL4v/results\n\n{{form:all_answers}}",
     "recipients": [
-     "<email notifiche: vedi impostazioni Typeform>"
+     "<email>"
     ],
     "subject": "Nuovo check-up compilato: {{field:c_1_1}}"
    }
@@ -59,7 +59,7 @@
     "share_icons": false,
     "button_mode": "default_redirect",
     "button_text": "di nuovo",
-    "description": "Ricordati di mandargli per email o WhatsApp i documenti che hai indicato."
+    "description": "Ricordati di mandare i documenti che hai indicato a [<email>](mailto:<email>),\n*con il nome dell'azienda nell'oggetto.*"
    }
   },
   {
@@ -92,6 +92,13 @@
    "attachment": {
     "type": "image",
     "href": "https://images.typeform.com/images/YXgAPsLyTaQS"
+   },
+   "layout": {
+    "type": "stack",
+    "attachment": {
+     "type": "image",
+     "href": "https://images.typeform.com/images/YXgAPsLyTaQS"
+    }
    }
   }
  ],
@@ -9963,7 +9970,7 @@
    "title": "Quali documenti puoi condividere con il coach?",
    "ref": "documenti",
    "properties": {
-    "description": "Dopo aver inviato il questionario, mandali al tuo coach per email o WhatsApp.",
+    "description": "Dopo aver inviato il questionario, mandali per email a [<email>](mailto:<email>), *scrivendo nell'oggetto il nome dell'azienda.*",
     "randomize": false,
     "allow_multiple_selection": true,
     "allow_other_choice": false,
@@ -10254,196 +10261,6 @@
       "to": {
        "type": "field",
        "value": "x9_s4"
-      }
-     },
-     "condition": {
-      "op": "always",
-      "vars": []
-     }
-    }
-   ]
-  },
-  {
-   "type": "field",
-   "ref": "x0_8_10",
-   "actions": [
-    {
-     "action": "jump",
-     "details": {
-      "to": {
-       "type": "field",
-       "value": "f_s9"
-      }
-     },
-     "condition": {
-      "op": "always",
-      "vars": []
-     }
-    }
-   ]
-  },
-  {
-   "type": "field",
-   "ref": "x1_8_10",
-   "actions": [
-    {
-     "action": "jump",
-     "details": {
-      "to": {
-       "type": "field",
-       "value": "f_s9"
-      }
-     },
-     "condition": {
-      "op": "always",
-      "vars": []
-     }
-    }
-   ]
-  },
-  {
-   "type": "field",
-   "ref": "x2_8_9",
-   "actions": [
-    {
-     "action": "jump",
-     "details": {
-      "to": {
-       "type": "field",
-       "value": "f_s9"
-      }
-     },
-     "condition": {
-      "op": "always",
-      "vars": []
-     }
-    }
-   ]
-  },
-  {
-   "type": "field",
-   "ref": "x3_8_10",
-   "actions": [
-    {
-     "action": "jump",
-     "details": {
-      "to": {
-       "type": "field",
-       "value": "f_s9"
-      }
-     },
-     "condition": {
-      "op": "always",
-      "vars": []
-     }
-    }
-   ]
-  },
-  {
-   "type": "field",
-   "ref": "x4_8_10",
-   "actions": [
-    {
-     "action": "jump",
-     "details": {
-      "to": {
-       "type": "field",
-       "value": "f_s9"
-      }
-     },
-     "condition": {
-      "op": "always",
-      "vars": []
-     }
-    }
-   ]
-  },
-  {
-   "type": "field",
-   "ref": "x5_8_10",
-   "actions": [
-    {
-     "action": "jump",
-     "details": {
-      "to": {
-       "type": "field",
-       "value": "f_s9"
-      }
-     },
-     "condition": {
-      "op": "always",
-      "vars": []
-     }
-    }
-   ]
-  },
-  {
-   "type": "field",
-   "ref": "x6_8_10",
-   "actions": [
-    {
-     "action": "jump",
-     "details": {
-      "to": {
-       "type": "field",
-       "value": "f_s9"
-      }
-     },
-     "condition": {
-      "op": "always",
-      "vars": []
-     }
-    }
-   ]
-  },
-  {
-   "type": "field",
-   "ref": "x7_8_9",
-   "actions": [
-    {
-     "action": "jump",
-     "details": {
-      "to": {
-       "type": "field",
-       "value": "f_s9"
-      }
-     },
-     "condition": {
-      "op": "always",
-      "vars": []
-     }
-    }
-   ]
-  },
-  {
-   "type": "field",
-   "ref": "x8_8_10",
-   "actions": [
-    {
-     "action": "jump",
-     "details": {
-      "to": {
-       "type": "field",
-       "value": "f_s9"
-      }
-     },
-     "condition": {
-      "op": "always",
-      "vars": []
-     }
-    }
-   ]
-  },
-  {
-   "type": "field",
-   "ref": "x9_8_9",
-   "actions": [
-    {
-     "action": "jump",
-     "details": {
-      "to": {
-       "type": "field",
-       "value": "f_s9"
       }
      },
      "condition": {
@@ -10880,6 +10697,196 @@
   },
   {
    "type": "field",
+   "ref": "x0_8_10",
+   "actions": [
+    {
+     "action": "jump",
+     "details": {
+      "to": {
+       "type": "field",
+       "value": "f_s9"
+      }
+     },
+     "condition": {
+      "op": "always",
+      "vars": []
+     }
+    }
+   ]
+  },
+  {
+   "type": "field",
+   "ref": "x1_8_10",
+   "actions": [
+    {
+     "action": "jump",
+     "details": {
+      "to": {
+       "type": "field",
+       "value": "f_s9"
+      }
+     },
+     "condition": {
+      "op": "always",
+      "vars": []
+     }
+    }
+   ]
+  },
+  {
+   "type": "field",
+   "ref": "x2_8_9",
+   "actions": [
+    {
+     "action": "jump",
+     "details": {
+      "to": {
+       "type": "field",
+       "value": "f_s9"
+      }
+     },
+     "condition": {
+      "op": "always",
+      "vars": []
+     }
+    }
+   ]
+  },
+  {
+   "type": "field",
+   "ref": "x3_8_10",
+   "actions": [
+    {
+     "action": "jump",
+     "details": {
+      "to": {
+       "type": "field",
+       "value": "f_s9"
+      }
+     },
+     "condition": {
+      "op": "always",
+      "vars": []
+     }
+    }
+   ]
+  },
+  {
+   "type": "field",
+   "ref": "x4_8_10",
+   "actions": [
+    {
+     "action": "jump",
+     "details": {
+      "to": {
+       "type": "field",
+       "value": "f_s9"
+      }
+     },
+     "condition": {
+      "op": "always",
+      "vars": []
+     }
+    }
+   ]
+  },
+  {
+   "type": "field",
+   "ref": "x5_8_10",
+   "actions": [
+    {
+     "action": "jump",
+     "details": {
+      "to": {
+       "type": "field",
+       "value": "f_s9"
+      }
+     },
+     "condition": {
+      "op": "always",
+      "vars": []
+     }
+    }
+   ]
+  },
+  {
+   "type": "field",
+   "ref": "x6_8_10",
+   "actions": [
+    {
+     "action": "jump",
+     "details": {
+      "to": {
+       "type": "field",
+       "value": "f_s9"
+      }
+     },
+     "condition": {
+      "op": "always",
+      "vars": []
+     }
+    }
+   ]
+  },
+  {
+   "type": "field",
+   "ref": "x7_8_9",
+   "actions": [
+    {
+     "action": "jump",
+     "details": {
+      "to": {
+       "type": "field",
+       "value": "f_s9"
+      }
+     },
+     "condition": {
+      "op": "always",
+      "vars": []
+     }
+    }
+   ]
+  },
+  {
+   "type": "field",
+   "ref": "x8_8_10",
+   "actions": [
+    {
+     "action": "jump",
+     "details": {
+      "to": {
+       "type": "field",
+       "value": "f_s9"
+      }
+     },
+     "condition": {
+      "op": "always",
+      "vars": []
+     }
+    }
+   ]
+  },
+  {
+   "type": "field",
+   "ref": "x9_8_9",
+   "actions": [
+    {
+     "action": "jump",
+     "details": {
+      "to": {
+       "type": "field",
+       "value": "f_s9"
+      }
+     },
+     "condition": {
+      "op": "always",
+      "vars": []
+     }
+    }
+   ]
+  },
+  {
+   "type": "field",
    "ref": "pb1_4",
    "actions": [
     {
@@ -10994,7 +11001,7 @@
   }
  ],
  "created_at": "2026-12-10T17:18:55+00:00",
- "last_updated_at": "2026-12-14T07:23:01+00:00",
+ "last_updated_at": "2026-12-14T08:58:54+00:00",
  "published_at": "2026-12-10T17:18:55+00:00",
  "_links": {
   "display": "https://vuz0i8ym5ue.typeform.com/to/oVz9RL4v",
