@@ -16,7 +16,7 @@ const FISSI=(affitto="Affitto e spese della sede al mese",extra=[])=>[
  A("Quali costi sono aumentati di più negli ultimi 2 anni?"),A("Ci sono costi che pagate per abitudine e che non portano risultati?")];
 const PERS=(divisione,produttivita)=>[
  T("Costo totale del personale in un anno (stipendi, contributi, TFR)",{h:EUR}),A(divisione),
- T("Quante ore lavorate in totale a settimana, tutto il personale insieme?",{h:NUM}),
+ T("Quante ore lavorate in totale a settimana, sommando tutte le persone?",{h:"Esempio: 20 persone × 40 ore = 800. Scrivi il numero, oppure «non lo so»."}),
  T("Costo degli straordinari in un anno",{h:EUR}),T("Costo di collaboratori esterni, stagionali, interinali o partite IVA in un anno",{h:EUR}),
  M("Negli ultimi 2 anni il costo del personale è cresciuto più del fatturato?",["Sì","No","Non lo so"]),...produttivita,
  M("Qualcuno ha premi o compensi legati ai risultati?",["Sì, legati al margine o all'utile","Sì, legati al fatturato","No"]),
@@ -152,10 +152,10 @@ const SETTORI=[
   M("Le varianti richieste dal cliente vengono pagate?",["Sempre","A volte","Quasi mai"]),
   ULTIMO_AUMENTO,A("Su quali tipi di lavoro guadagnate di più e su quali di meno?")]),
  S("Costi di cantiere","Materiali, subappalti e mezzi.",[
-  T("Materiali sul fatturato (%)",{h:NUM}),T("Subappalti sul fatturato (%)",{h:NUM}),T("Noleggi di mezzi e attrezzature sul fatturato (%)",{h:NUM}),
+  T("Materiali sul fatturato (%)",{h:NUM}),T("Subappalti sul fatturato (%)",{h:NUM}),T("Noleggi a giornata per i cantieri (gru, ponteggi, mezzi) sul fatturato (%)",{h:"Solo i noleggi legati ai singoli lavori: i leasing e le rate fisse li chiediamo dopo. "+NUM}),
   T("Carburante e trasferte in un anno",{h:EUR}),SC("Quanto pesano sprechi, materiale avanzato e lavori da rifare?","Per niente","Moltissimo"),
   M("Le ore di ogni operaio sono registrate per cantiere?",["Sì","In parte","No"]),...FORNITORI]),
- S("I costi fissi","I costi che pagate anche senza cantieri.",FISSI("Affitto di sede e magazzino al mese",[T("Mezzi aziendali (rate, assicurazioni, manutenzione) al mese",{h:EUR})])),
+ S("I costi fissi","I costi che pagate anche senza cantieri.",FISSI("Affitto di sede e magazzino al mese",[T("Manutenzione dei mezzi aziendali al mese",{h:"Rate e assicurazioni escluse: le chiediamo a parte. "+EUR})])),
  S("Il costo del personale","Quanto costano le persone e quanto rendono.",PERS("Come sono divise le persone? Quanti operai, quanti capisquadra, quanti tecnici e impiegati",[
   T("Su 100 ore pagate agli operai, quante sono lavorate in cantiere?",{h:NUM}),
   A("Quanto tempo si perde in spostamenti, attese e materiale mancante?")]))]},
@@ -195,7 +195,7 @@ const SETTORI=[
   T("Costo della merce sul fatturato (%)",{h:NUM}),T("Provvigioni agli agenti (%)",{h:PF}),T("Trasporti e consegne (%)",{h:PF}),
   T("Valore del magazzino oggi",{h:EUR}),T("In quanti mesi ruota il magazzino?",{h:NUM}),
   T("Merce ferma da più di 6 mesi",{h:EUR}),T("Crediti non pagati (insoluti) in un anno",{h:EUR}),...FORNITORI]),
- S("I costi fissi","I costi che pagate anche se non vendete.",FISSI("Affitto di magazzino e uffici al mese",[T("Mezzi di consegna (rate, carburante, manutenzione) al mese",{h:EUR})])),
+ S("I costi fissi","I costi che pagate anche se non vendete.",FISSI("Affitto di magazzino e uffici al mese",[T("Mezzi di consegna: carburante e manutenzione al mese",{h:"Rate e assicurazioni escluse: le chiediamo a parte. "+EUR})])),
  S("Il costo del personale","Quanto costano le persone e quanto rendono.",PERS("Come sono divise le persone? Quante in magazzino, quante autisti, quante vendite, quante in ufficio",[
   T("Righe d'ordine preparate per persona di magazzino al giorno",{h:NUM})]))]},
 {nome:"Hotel, B&B e turismo",sezioni:[
@@ -238,25 +238,24 @@ const SETTORI=[
 ];
 
 // Domande in più in base al problema principale (dopo la sezione 1)
+const DOCS=["Bilanci degli ultimi 2 anni", "Situazione contabile dell'anno in corso", "Vendite per prodotto o per cliente (dal gestionale o dalla cassa)", "Listino prezzi o menù", "Elenco dei costi fissi", "Estratti conto degli ultimi 6 mesi", "Altro documento utile"];
 const PROBLEMI=[
  {scelta:"Scarsità di utile",q:[
   C("Secondo te, dove si perde l'utile?",["Prezzi troppo bassi","Costi di acquisto o materie prime","Costo del personale","Costi fissi (affitto, utenze, leasing)","Sconti e promozioni","Sprechi, scarti o resi","Prodotti o servizi che non rendono","Non lo so"],{h:"Puoi scegliere più risposte."}),
-  T("Qual è stato l'anno migliore come utile, e quanto avete fatto?",{h:"Anno e importo in euro, oppure «non lo so»."}),
-  A("Cosa c'era di diverso in quell'anno?"),
-  M("Sai quanto guadagni su ogni prodotto o servizio?",["Sì, per ognuno","Solo per alcuni","No"]),
-  M("Negli ultimi 12 mesi avete aumentato i prezzi?",["Sì, più dell'aumento dei costi","Sì, ma meno dell'aumento dei costi","No"])]},
+  M("Secondo te, l'utile è calato più per i ricavi scesi o per i costi saliti?",["Ricavi scesi","Costi saliti","Tutti e due","L'utile è sempre stato basso","Non lo so"]),
+  M("Negli ultimi 2 anni i vostri prezzi sono saliti più o meno dei costi?",["Più dei costi","Più o meno uguale","Meno dei costi","Non lo so"]),
+  M("Se la situazione non cambia, per quanto l'azienda può andare avanti così?",["Meno di 6 mesi","Da 6 a 12 mesi","Più di un anno","Non lo so"])]},
  {scelta:"Fatturato basso",q:[
   C("Secondo te, perché il fatturato è basso o è calato?",["Pochi clienti nuovi","I clienti comprano meno di prima","I clienti non tornano","Prezzi più alti della concorrenza","Concorrenza nuova o più forte","Mercato in calo","Siamo al massimo: non riusciamo a servire più clienti","Non lo so"],{h:"Puoi scegliere più risposte."}),
-  T("Quanti clienti avete avuto nell'ultimo anno, più o meno?"),
-  T("Quanto spende in media un cliente ogni volta che compra?",{h:EUR}),
-  C("Da dove arrivano oggi i clienti nuovi?",["Passaparola","Pubblicità online","Social","Sito o Google","Venditori o agenti","Posizione o passaggio","Rivenditori o partner","Altro"],{h:"Puoi scegliere più risposte."}),
-  T("Quanto spendete in un anno in marketing e pubblicità?",{h:EUR})]},
+  A("Il calo riguarda tutto o solo alcuni prodotti, servizi o tipi di cliente? Quali?"),
+  C("Chi si occupa di vendere?",["Il titolare","Venditori interni","Agenti o procacciatori esterni","Nessuno in modo specifico"],{h:"Puoi scegliere più risposte."}),
+  M("Ricontattate le richieste e i preventivi che non diventano vendite?",["Sempre","A volte","Mai"]),
+  A("Quanti clienti importanti avete perso nell'ultimo anno, e perché?")]},
  {scelta:"Costi troppo alti",q:[
   C("Quali costi pesano di più?",["Acquisti di merce o materie prime","Personale","Affitto e spese della sede","Energia e utenze","Fornitori e lavorazioni esterne","Consulenti e servizi","Interessi e rate","Altro"],{h:"Puoi scegliere più risposte."}),
-  A("Quali costi sono aumentati di più negli ultimi 2 anni, e di quanto?"),
-  M("Quando avete rinegoziato l'ultima volta con i fornitori principali?",["Negli ultimi 12 mesi","1–2 anni fa","Più di 2 anni fa","Mai"]),
-  M("Sapete quali costi cambiano con le vendite e quali restano fissi?",["Sì, con precisione","Più o meno","No"]),
-  A("Ci sono costi che secondo te si potrebbero tagliare subito? Quali?")]},
+  M("Negli ultimi 2 anni i costi totali sono cresciuti più del fatturato?",["Sì","Più o meno uguale","No","Non lo so"]),
+  M("Chi approva le spese in azienda?",["Solo il titolare","Ogni responsabile per la sua area, con un tetto","Chiunque, senza regole precise"]),
+  A("Quali costi pensi di non poter toccare, e perché?")]},
  {scelta:"Ricerca del personale",q:[
   T("Quali ruoli state cercando, e quante persone?"),
   M("Da quanto tempo cercate?",["Meno di 1 mese","1–3 mesi","3–6 mesi","Più di 6 mesi"]),
@@ -267,7 +266,7 @@ const PROBLEMI=[
   C("Qual è il problema principale con le persone?",["Poca produttività","Errori e lavoro da rifare","Assenze","Persone che se ne vanno","Poca responsabilità","Conflitti","Tutto passa dal titolare","Altro"],{h:"Puoi scegliere più risposte."}),
   T("Quante persone sono uscite negli ultimi 12 mesi?"),
   M("Ognuno ha compiti e obiettivi scritti e misurabili?",["Sì, per tutti","Solo per alcuni","No"]),
-  M("Avete premi o incentivi legati ai risultati?",["Sì","No"]),
+  M("Ogni quanto parlate uno a uno con i collaboratori dei loro risultati?",["Ogni settimana","Ogni mese","Qualche volta all'anno","Mai"]),
   A("Quanto vi costa questo problema in un anno, secondo te? (straordinari, errori, persone da sostituire, clienti persi)")]},
  {scelta:"Mancanza di tempo libero della proprietà",q:[
   T("Quante ore lavori in una settimana normale?"),
@@ -317,9 +316,9 @@ fine:[
   M("Usate un gestionale o un software di cassa da cui estrarre i dati?",["Sì e lo usiamo bene","Sì ma poco","No, usiamo fogli Excel","No, niente"]),
   A("Quali numeri controllate regolarmente?")]),
  S("Per finire","Il tuo punto di vista.",[
-  A("Secondo te, perché l'azienda non fa l'utile che dovrebbe?",{r:1}),
   A("Qual è il miglior risultato che avete avuto? Quando, e cosa c'era di diverso?"),
   A("Cosa sei disposto a cambiare da subito?"),A("C'è qualcosa che non vuoi assolutamente cambiare?"),
-  C("Quali documenti puoi condividere con il coach?",["Bilanci degli ultimi 2 anni","Situazione contabile dell'anno in corso","Vendite per prodotto o per cliente (dal gestionale o dalla cassa)","Listino prezzi o menù","Elenco dei costi fissi","Estratti conto degli ultimi 6 mesi"],{h:"Mandali al tuo coach per email o WhatsApp dopo aver inviato il questionario."}),
+  C("Quali documenti puoi condividere con il coach?",DOCS,{id:"documenti",h:"Nelle prossime schermate puoi caricarli (PDF, Excel, foto; massimo 10 MB ciascuno). Se non li hai a portata di mano, potrai mandarli anche dopo per email o WhatsApp."}),
+  ...DOCS.map((d,i)=>({k:"file",t:"Carica: "+d,h:"Facoltativo. Un file per volta; se sono più file, uniscili in un PDF o mandali al coach.",se:{id:"documenti",c:d},id:"doc"+(i+1)})),
   A("Vuoi aggiungere qualcosa?")])]
 };
