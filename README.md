@@ -42,11 +42,20 @@ cp .env.example .env.local   # poi compila SESSION_SECRET, ADMIN_EMAIL, ADMIN_PA
 npm run dev
 ```
 
-## Pubblicazione consigliata
+## Pubblicazione su Vercel
 
-1. **Database**: crea un database su [Turso](https://turso.tech) e metti `DATABASE_URL` e `DATABASE_AUTH_TOKEN`.
-2. **Hosting**: importa il repository su [Vercel](https://vercel.com), inserisci le variabili di `.env.example`.
-3. **Dominio**: es. `partner.leonemasterschool.it`.
+1. Su vercel.com: **Add New → Project → Import** del repository `me192/in-asse`.
+2. Nel progetto: **Storage → Turso** (crea il database): le variabili `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` vengono aggiunte da sole.
+3. **Settings → Environment Variables**: `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (e, se serve, `RESEND_API_KEY`, `EMAIL_MITTENTE`). Poi **Redeploy**.
 4. Entra in `/accesso`, imposta privacy e numero Unlimited, fai una candidatura di prova, eliminala, apri le candidature.
+
+## Collegamento a Leone Master School
+
+- **Sottodominio** (consigliato): in Vercel → Settings → Domains aggiungi `partner.leonemasterschool.it`;
+  poi, nel DNS di leonemasterschool.it (Cloudflare), un record `CNAME partner → cname.vercel-dns.com`.
+- **Dentro la piattaforma LMS (LearnWorlds)**: il modulo pubblico può essere incorporato in una pagina con un
+  blocco "Embed"/codice personalizzato:
+  `<iframe src="https://partner.leonemasterschool.it" style="width:100%;height:4200px;border:0"></iframe>`.
+  L'area riservata non è incorporabile per sicurezza.
 
 Per il logo ufficiale basta aggiungere `public/logo.png` (meglio su sfondo trasparente, versione chiara/oro).

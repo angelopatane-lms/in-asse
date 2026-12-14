@@ -2,7 +2,9 @@ import { createClient, type Client, type InValue } from "@libsql/client";
 import { mkdirSync } from "node:fs";
 
 // In locale: file SQLite in ./data. In produzione: Turso (libsql://...) con DATABASE_AUTH_TOKEN.
-const url = process.env.DATABASE_URL ?? "file:data/lms.db";
+// Accetta anche le variabili create dall'integrazione Turso di Vercel.
+const url = process.env.DATABASE_URL ?? process.env.TURSO_DATABASE_URL ?? "file:data/lms.db";
+const authToken = process.env.DATABASE_AUTH_TOKEN ?? process.env.TURSO_AUTH_TOKEN;
 
 let client: Client | null = null;
 let pronto: Promise<void> | null = null;
@@ -101,8 +103,9 @@ const SCHEMA = [
 
 export async function db(): Promise<Client> {
   if (!client) {
+    if (url.startsWith("file:") && process.env.VERCEL) throw new Error("Database non configurato: collega Turso al progetto Vercel");
     if (url.startsWith("file:")) mkdirSync("data", { recursive: true });
-    client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
+    client = createClient({ url, authToken });
   }
   if (!pronto) {
     const c = client;
