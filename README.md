@@ -51,11 +51,11 @@ npm run dev
 
 ## Collegamento a Leone Master School
 
-- **Sottodominio** (consigliato): in Vercel → Settings → Domains aggiungi `partner.leonemasterschool.it`;
-  poi, nel DNS di leonemasterschool.it (Cloudflare), un record `CNAME partner → cname.vercel-dns.com`.
+- **Sottodominio** (consigliato): in Vercel → Settings → Domains aggiungi `unlimited.leonemasterschool.it`;
+  poi, nel DNS di leonemasterschool.it (Cloudflare), un record `CNAME unlimited → cname.vercel-dns.com`.
 - **Dentro la piattaforma LMS (LearnWorlds)**: il modulo pubblico può essere incorporato in una pagina con un
   blocco "Embed"/codice personalizzato:
-  `<iframe src="https://partner.leonemasterschool.it" style="width:100%;height:4200px;border:0"></iframe>`.
+  `<iframe src="https://unlimited.leonemasterschool.it" style="width:100%;height:4200px;border:0"></iframe>`.
   L'area riservata non è incorporabile per sicurezza.
 
 Per il logo ufficiale basta aggiungere `public/logo.png` (meglio su sfondo trasparente, versione chiara/oro).
