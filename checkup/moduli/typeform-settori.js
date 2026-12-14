@@ -2,7 +2,10 @@
 const D=require('./dati-settori.js');
 // Caricamento file: richiede un piano Typeform che includa «file upload». Attivalo con TF_UPLOAD=1.
 const UPLOAD=process.env.TF_UPLOAD==="1";
-if(!UPLOAD)D.fine.forEach(s=>{s.q=s.q.filter(q=>q.k!=="file");s.q.forEach(q=>{if(q.id==="documenti")q.h="Dopo aver inviato il questionario, mandali al tuo coach per email o WhatsApp.";});});
+// Indirizzo a cui i clienti mandano i documenti: variabile DOC_EMAIL (non salvato nel repository, che è pubblico)
+const DOC_EMAIL=process.env.DOC_EMAIL||"<email documenti>";
+const DOC_TESTO=`Dopo aver inviato il questionario, mandali per email a ${DOC_EMAIL}, scrivendo nell'oggetto il nome dell'azienda.`;
+if(!UPLOAD)D.fine.forEach(s=>{s.q=s.q.filter(q=>q.k!=="file");s.q.forEach(q=>{if(q.id==="documenti")q.h=DOC_TESTO;});});
 const fields=[];let settoreChoices={};const salti=[];
 const condiz=[];
 const add=(s,num,pre)=>{const st=`${pre}_s${num}`;fields.push({ref:st,type:"statement",title:`${num}. ${s.t}`,properties:{description:s.d,button_text:"Continua",hide_marks:true}});
@@ -42,7 +45,7 @@ for(const [src,lista] of Object.entries(gruppi)){
 const NOTIFICHE={self:{enabled:true,recipients:[process.env.EMAIL_NOTIFICHE],subject:"Nuovo check-up compilato: {{field:c_1_1}}",message:"È arrivato un nuovo check-up aziendale.\n\nAzienda: {{field:c_1_1}}\nReferente: {{field:c_1_2}}\nContatto: {{field:c_1_3}}\nSettore: {{field:settore}}\nProblema principale: {{field:problema}}\nDocumenti indicati: {{field:documenti}}\n\nTutte le risposte e i file caricati: https://admin.typeform.com/form/oVz9RL4v/results\n\n{{form:all_answers}}"}};
 const form={title:D.titolo+" – Leone Consulting",type:"form",theme:{href:"https://api.typeform.com/themes/Gz6XM8aF"},settings:{language:"it",...(process.env.EMAIL_NOTIFICHE?{notifications:NOTIFICHE}:{}),progress_bar:"proportion",show_progress_bar:true,is_public:true,meta:{allow_indexing:false}},
  welcome_screens:[{ref:"benvenuto",title:D.titolo,attachment:{type:"image",href:"https://images.typeform.com/images/GSFqETzRdGHk"},properties:{description:D.descrizione,show_button:true,button_text:"Inizia"}}],
- thankyou_screens:[{ref:"grazie",title:"Grazie! Il tuo coach leggerà le risposte prima del vostro incontro.",properties:{show_button:false,share_icons:false,description:"Ricordati di mandargli per email o WhatsApp i documenti che hai indicato."}}],
+ thankyou_screens:[{ref:"grazie",title:"Grazie! Il tuo coach leggerà le risposte prima del vostro incontro.",properties:{show_button:false,share_icons:false,description:`Ricordati di mandare i documenti che hai indicato a ${DOC_EMAIL}, con il nome dell'azienda nell'oggetto.`}}],
  fields,logic};
 require('fs').writeFileSync(__dirname+'/typeform.json',JSON.stringify(form));
 const perSettore=blocchi.map(b=>b.nome.split(" ")[0]+": "+D.settori.find(s=>s.nome===b.nome).sezioni.reduce((a,s)=>a+s.q.length,0)).join(", ");
