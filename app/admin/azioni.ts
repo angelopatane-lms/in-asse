@@ -1,0 +1,161 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { hashPassword, richiediUtente } from "@/lib/auth";
+import { adesso, esegui, registra, scriviImpostazione, una } from "@/lib/db";
+import { invia } from "@/lib/email";
+import { STATI_CANDIDATURA, VALUTAZIONI_ESPERIENZA } from "@/lib/testi";
+
+const testo = (fd: FormData, k: string) => {
+  const v = String(fd.get(k) ?? "").trim();
+  return v === "" ? null : v.slice(0, 4000);
+};
+const numero = (fd: FormData, k: string) => {
+  let v = String(fd.get(k) ?? "").trim().replace(/[€\s]/g, "");
+  // formato italiano "1.500,50" o "10.000" → numero; "1500.5" resta com'è
+  if (v.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, "").replace(",", ".");
+  if (v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+async function idDaCodice(codice: string) {
+  const r = await una<{ id: number }>("SELECT id FROM candidature WHERE codice = ?", [codice]);
+  if (!r) throw new Error("Candidato non trovato");
+  return Number(r.id);
+}
+
+export async function aggiornaCrm(codice: string, fd: FormData) {
+  const u = await richiediUtente();
+  const id = await idDaCodice(codice);
+  const stato = String(fd.get("stato"));
+  if (!STATI_CANDIDATURA.includes(stato)) throw new Error("Stato non valido");
+  const val = (k: string) => (VALUTAZIONI_ESPERIENZA.includes(String(fd.get(k))) ? String(fd.get(k)) : "Da valutare");
+  const prima = await una<{ stato: string }>("SELECT stato FROM crm WHERE candidatura_id = ?", [id]);
+  await esegui(
+    `UPDATE crm SET provincia=?, sigla=?, regione=?, val_vendita=?, val_impresa=?, val_team=?, responsabile=?, stato=?,
+       ultimo_contatto=?, prossima_azione=?, data_prossima_azione=?, note=?, aggiornato_il=? WHERE candidatura_id=?`,
+    [
+      testo(fd, "provincia"), testo(fd, "sigla")?.toUpperCase() ?? null, testo(fd, "regione"),
+      val("val_vendita"), val("val_impresa"), val("val_team"), testo(fd, "responsabile"), stato,
+      testo(fd, "ultimo_contatto"), testo(fd, "prossima_azione"), testo(fd, "data_prossima_azione"), testo(fd, "note"),
+      adesso(), id,
+    ],
+  );
+  await registra(u.email, id, "CRM aggiornato", prima?.stato !== stato ? `Stato: ${prima?.stato} → ${stato}` : "");
+  revalidatePath(`/admin/candidati/${codice}`);
+  redirect(`/admin/candidati/${codice}?salvato=1`);
+}
+
+const CAMPI_MONITORAGGIO = [
+  "investimento", "programmi_venduti", "programmi_incassati", "valore_vendite", "compensi_maturati",
+  "compensi_liquidati", "storni", "importo_riconosciuto", "formazione_pct", "contatti", "appuntamenti", "contratti",
+];
+
+export async function aggiornaMonitoraggio(codice: string, fd: FormData) {
+  const u = await richiediUtente("admin");
+  const id = await idDaCodice(codice);
+  const valori = CAMPI_MONITORAGGIO.map((k) => numero(fd, k));
+  const fpct = CAMPI_MONITORAGGIO.indexOf("formazione_pct");
+  if (valori[fpct] != null) valori[fpct] = Math.min(100, Math.max(0, valori[fpct]!)) / 100;
+  const prima = await una<{ importo_riconosciuto: number | null; investimento: number | null }>(
+    "SELECT importo_riconosciuto, investimento FROM monitoraggio WHERE candidatura_id = ?", [id],
+  );
+  const iInv = CAMPI_MONITORAGGIO.indexOf("investimento");
+  const iRic = CAMPI_MONITORAGGIO.indexOf("importo_riconosciuto");
+  // Se cambiano investimento o importo riconosciuto la validazione precedente decade.
+  const cambiato = !prima || prima.importo_riconosciuto !== valori[iRic] || prima.investimento !== valori[iInv];
+  const valida = fd.get("valida") === "on";
+  await esegui(
+    `INSERT INTO monitoraggio (candidatura_id, ${CAMPI_MONITORAGGIO.join(",")}, aggiornato_il)
+     VALUES (?, ${CAMPI_MONITORAGGIO.map(() => "?").join(",")}, ?)
+     ON CONFLICT(candidatura_id) DO UPDATE SET ${CAMPI_MONITORAGGIO.map((k) => `${k}=excluded.${k}`).join(",")}, aggiornato_il=excluded.aggiornato_il`,
+    [id, ...valori, adesso()],
+  );
+  if (valida) {
+    await esegui("UPDATE monitoraggio SET validato_da=?, validato_il=? WHERE candidatura_id=?", [u.email, adesso(), id]);
+  } else if (cambiato || fd.get("rimuovi_validazione") === "on") {
+    await esegui("UPDATE monitoraggio SET validato_da=NULL, validato_il=NULL WHERE candidatura_id=?", [id]);
+  }
+  await registra(u.email, id, "Monitoraggio aggiornato", valida ? "Importo riconosciuto VALIDATO" : "");
+  revalidatePath("/admin/monitoraggio");
+  redirect(`/admin/candidati/${codice}?salvato=1#monitoraggio`);
+}
+
+export async function eliminaCandidatura(codice: string) {
+  const u = await richiediUtente("admin");
+  const id = await idDaCodice(codice);
+  await esegui("DELETE FROM candidature WHERE id = ?", [id]);
+  await registra(u.email, null, "Candidatura eliminata", codice);
+  redirect("/admin/candidati");
+}
+
+export async function eliminaProve() {
+  const u = await richiediUtente("admin");
+  const r = await esegui("DELETE FROM candidature WHERE prova = 1");
+  await registra(u.email, null, "Candidature di prova eliminate", `${r.rowsAffected}`);
+  revalidatePath("/admin");
+  redirect("/admin/impostazioni?salvato=1");
+}
+
+export async function aggiornaTerritorio(fd: FormData) {
+  const u = await richiediUtente();
+  const chiave = String(fd.get("chiave") ?? "");
+  if (!chiave) return;
+  await esegui(
+    `INSERT INTO territori (chiave, responsabile, note, priorita) VALUES (?,?,?,?)
+     ON CONFLICT(chiave) DO UPDATE SET responsabile=excluded.responsabile, note=excluded.note, priorita=excluded.priorita`,
+    [chiave, testo(fd, "responsabile"), testo(fd, "note"), testo(fd, "priorita")],
+  );
+  await registra(u.email, null, "Territorio aggiornato", chiave);
+  revalidatePath("/admin/territori");
+}
+
+export async function salvaImpostazioni(fd: FormData) {
+  const u = await richiediUtente("admin");
+  for (const k of ["totale_unlimited", "fonte_unlimited", "privacy_url", "email_responsabile", "url_pubblico"]) {
+    await scriviImpostazione(k, testo(fd, k) ?? "");
+  }
+  await scriviImpostazione("invio_automatico", fd.get("invio_automatico") === "on" ? "si" : "no");
+  await scriviImpostazione("candidature_aperte", fd.get("candidature_aperte") === "on" ? "si" : "no");
+  await registra(u.email, null, "Impostazioni aggiornate");
+  revalidatePath("/");
+  redirect("/admin/impostazioni?salvato=1");
+}
+
+export async function creaUtente(fd: FormData) {
+  const u = await richiediUtente("admin");
+  const email = testo(fd, "email")?.toLowerCase();
+  const pw = String(fd.get("password") ?? "");
+  const ruolo = fd.get("ruolo") === "admin" ? "admin" : "operatore";
+  if (!email || pw.length < 10) redirect("/admin/impostazioni?errore=utente");
+  await esegui(
+    `INSERT INTO utenti (email, nome, ruolo, hash, creato_il) VALUES (?,?,?,?,?)
+     ON CONFLICT(email) DO UPDATE SET nome=excluded.nome, ruolo=excluded.ruolo, hash=excluded.hash, attivo=1`,
+    [email, testo(fd, "nome") ?? email, ruolo, hashPassword(pw), adesso()],
+  );
+  await registra(u.email, null, "Utente creato/aggiornato", `${email} (${ruolo})`);
+  redirect("/admin/impostazioni?salvato=1");
+}
+
+export async function disattivaUtente(id: number) {
+  const u = await richiediUtente("admin");
+  if (id === u.id) return;
+  await esegui("UPDATE utenti SET attivo = 0 WHERE id = ?", [id]);
+  await registra(u.email, null, "Utente disattivato", String(id));
+  revalidatePath("/admin/impostazioni");
+}
+
+export async function approvaEmail(id: number) {
+  const u = await richiediUtente("admin");
+  await invia(id, u.email);
+  revalidatePath("/admin/email");
+}
+
+export async function scartaEmail(id: number) {
+  const u = await richiediUtente("admin");
+  await esegui("UPDATE email_uscita SET stato = 'Scartata' WHERE id = ? AND stato != 'Inviata'", [id]);
+  await registra(u.email, null, "Email scartata", String(id));
+  revalidatePath("/admin/email");
+}
