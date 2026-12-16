@@ -4,6 +4,14 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { inviaCandidatura, type EsitoInvio } from "@/app/azioni-candidatura";
 import type { Domanda } from "@/lib/testi";
 
+// L'esito della verifica dell'email, mentre si compila.
+// "non_disponibile" NON blocca: se il servizio tace, un avviso sbagliato su una
+// persona in regola farebbe più danno del silenzio, e all'invio si ricontrolla.
+type StatoEmail = "ignoto" | "controllo" | "idoneo" | "non_idoneo" | "non_disponibile";
+
+const MESSAGGIO_NON_ISCRITTO =
+  "Questa email non risulta tra gli iscritti ai programmi Leone Master School. Usa l'email con cui ti sei iscritto al tuo programma oppure contatta il tuo consulente.";
+
 interface Props {
   sezioni: { titolo: string; domande: Domanda[] }[];
   dichiarazioni: { campo: string; testo: string }[];
@@ -15,6 +23,8 @@ export function FormCandidatura({ sezioni, dichiarazioni, privacyUrl, prova }: P
   const [esito, azione, inAttesa] = useActionState<EsitoInvio, FormData>(inviaCandidatura, {});
   const err = esito.errori ?? {};
   const val = esito.valori ?? {};
+  const [statoEmail, setStatoEmail] = useState<StatoEmail>("ignoto");
+  const bloccato = statoEmail === "non_idoneo";
 
   return (
     <form action={azione} className="mt-12 space-y-12" noValidate>
@@ -30,7 +40,17 @@ export function FormCandidatura({ sezioni, dichiarazioni, privacyUrl, prova }: P
                 <span className="mr-1 text-oro-scuro">{d.numero}.</span> {d.testo}
               </label>
               {d.aiuto && <p className="-mt-1 mb-2 text-sm text-grigio">{d.aiuto}</p>}
-              <Campo d={d} valore={val[d.campo]} errore={err[d.campo]} />
+              {d.tipo === "email" ? (
+                <CampoEmail
+                  d={d}
+                  valore={val[d.campo]}
+                  errore={err[d.campo]}
+                  stato={statoEmail}
+                  setStato={setStatoEmail}
+                />
+              ) : (
+                <Campo d={d} valore={val[d.campo]} errore={err[d.campo]} />
+              )}
               {err[d.campo] && <p className="mt-1.5 text-sm text-red-700">{err[d.campo]}</p>}
             </div>
           ))}
@@ -64,7 +84,16 @@ export function FormCandidatura({ sezioni, dichiarazioni, privacyUrl, prova }: P
       {esito.messaggio && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{esito.messaggio}</p>}
 
       <div className="text-center">
-        <button type="submit" className="btn-oro w-full sm:w-auto" disabled={inAttesa}>
+        {bloccato && (
+          <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+            Non puoi inviare la candidatura: {MESSAGGIO_NON_ISCRITTO}
+          </p>
+        )}
+        <button
+          type="submit"
+          className="btn-oro w-full disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+          disabled={inAttesa || bloccato}
+        >
           {inAttesa ? "Invio in corso…" : prova ? "INVIA CANDIDATURA DI PROVA" : "INVIA LA CANDIDATURA"}
         </button>
       </div>
@@ -152,5 +181,85 @@ function CampoCitta(props: { id: string; name: string; defaultValue?: string; re
         </ul>
       )}
     </div>
+  );
+}
+
+/**
+ * Il campo Email che si verifica da solo.
+ *
+ * La verifica parte quando si esce dal campo, non a ogni tasto: a ogni tasto
+ * sarebbero decine di interrogazioni al CRM per una sola persona.
+ *
+ * IL NUMERO DI GIRO SERVE A NON MOSTRARE UNA RISPOSTA VECCHIA. Se uno corregge
+ * l'email ed esce due volte di seguito, le due risposte possono tornare in
+ * ordine inverso: senza il contatore, la risposta della prima email
+ * sovrascriverebbe quella della seconda, e il modulo direbbe la cosa sbagliata.
+ */
+function CampoEmail({
+  d,
+  valore,
+  errore,
+  stato,
+  setStato,
+}: {
+  d: Domanda;
+  valore?: string;
+  errore?: string;
+  stato: StatoEmail;
+  setStato: (s: StatoEmail) => void;
+}) {
+  const [testo, setTesto] = useState(valore ?? "");
+  const giro = useRef(0);
+  const ultimaChiesta = useRef<string>("");
+
+  const verifica = async (email: string) => {
+    const pulita = email.trim().toLowerCase();
+    if (!pulita || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pulita)) {
+      setStato("ignoto");
+      ultimaChiesta.current = "";
+      return;
+    }
+    if (pulita === ultimaChiesta.current) return;
+    ultimaChiesta.current = pulita;
+
+    const mio = ++giro.current;
+    setStato("controllo");
+    try {
+      const r = await fetch("/api/idoneita", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: pulita }),
+      });
+      const dati = (await r.json()) as { stato?: StatoEmail };
+      if (mio !== giro.current) return;
+      setStato(dati.stato === "idoneo" || dati.stato === "non_idoneo" ? dati.stato : "non_disponibile");
+    } catch {
+      if (mio === giro.current) setStato("non_disponibile");
+    }
+  };
+
+  return (
+    <>
+      <input
+        id={d.campo}
+        name={d.campo}
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        required
+        aria-invalid={errore || stato === "non_idoneo" ? true : undefined}
+        className="campo"
+        value={testo}
+        onChange={(e) => {
+          setTesto(e.target.value);
+          // Mentre si scrive l'esito di prima non vale più.
+          if (stato !== "ignoto") setStato("ignoto");
+        }}
+        onBlur={(e) => verifica(e.target.value)}
+      />
+      {/* Si parla solo per dire di no. Chi e' in regola non deve leggere nulla:
+          una conferma non gli serve, e il modulo resta pulito come prima. */}
+      {stato === "non_idoneo" && <p className="mt-1.5 text-sm text-red-700">{MESSAGGIO_NON_ISCRITTO}</p>}
+    </>
   );
 }

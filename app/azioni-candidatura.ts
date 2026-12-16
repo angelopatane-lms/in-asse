@@ -8,7 +8,7 @@ import { suggerisciEsperienza } from "@/lib/calcoli";
 import { trovaComune } from "@/lib/comuni";
 import { adesso, esegui, leggiImpostazione, registra, una } from "@/lib/db";
 import { accoda, testoConferma } from "@/lib/email";
-import { cercaHighTicket, hubspotConfigurato } from "@/lib/hubspot";
+import { cercaHighTicket, hubspotConfigurato } from "@/lib/verifica";
 import { DICHIARAZIONI, DOMANDE, ORE_SETTIMANA, SCADENZA_ISO } from "@/lib/testi";
 
 export interface EsitoInvio {

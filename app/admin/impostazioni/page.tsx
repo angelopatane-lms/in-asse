@@ -2,7 +2,7 @@ import { Avviso, Riquadro, Titolo } from "@/components/Ui";
 import { richiediUtente } from "@/lib/auth";
 import { leggiImpostazione, tutte, una } from "@/lib/db";
 import { emailConfigurata } from "@/lib/email";
-import { hubspotConfigurato } from "@/lib/hubspot";
+import { hubspotConfigurato } from "@/lib/verifica";
 import { SCADENZA_TESTO } from "@/lib/testi";
 import { caricaIscritti, creaUtente, disattivaUtente, eliminaProve, rimuoviIscritto, salvaImpostazioni } from "../azioni";
 
