@@ -2,6 +2,7 @@ import { Avviso, Riquadro, Titolo } from "@/components/Ui";
 import { richiediUtente } from "@/lib/auth";
 import { leggiImpostazione, tutte, una } from "@/lib/db";
 import { emailConfigurata } from "@/lib/email";
+import { hubspotConfigurato } from "@/lib/hubspot";
 import { SCADENZA_TESTO } from "@/lib/testi";
 import { caricaIscritti, creaUtente, disattivaUtente, eliminaProve, rimuoviIscritto, salvaImpostazioni } from "../azioni";
 
@@ -17,6 +18,8 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
   );
   const utenti = await tutte<{ id: number; email: string; nome: string; ruolo: string; attivo: number }>("SELECT id, email, nome, ruolo, attivo FROM utenti ORDER BY id");
   const prove = await una<{ n: number }>("SELECT COUNT(*) AS n FROM candidature WHERE prova = 1");
+  const hubspot = hubspotConfigurato();
+  const forzata = process.env.CANDIDATURE_APERTE === "si";
 
   return (
     <>
@@ -25,13 +28,17 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
       {errore === "utente" && <Avviso tipo="attenzione">Email obbligatoria e password di almeno 10 caratteri.</Avviso>}
       {errore === "iscritti" && <Avviso tipo="attenzione">Nessuna email valida trovata nel file o nel testo.</Avviso>}
       {caricati && <Avviso tipo="ok">Elenco iscritti aggiornato: {caricati} email caricate.</Avviso>}
-      {nIscritti === 0 && <Avviso tipo="attenzione">Elenco iscritti ai programmi high ticket vuoto: il modulo non può essere aperto finché non lo carichi (sezione in fondo).</Avviso>}
+      {hubspot
+        ? <Avviso tipo="ok">Verifica HubSpot attiva: le email vengono controllate in tempo reale sui Contratti high ticket (esclusi ICMD e Amore da Favola). L&apos;elenco iscritti qui sotto resta come integrazione manuale.</Avviso>
+        : <Avviso tipo="attenzione">Verifica HubSpot non configurata (manca la variabile HUBSPOT_TOKEN): vale solo l&apos;elenco iscritti caricato a mano.</Avviso>}
+      {forzata && <Avviso tipo="attenzione">Apertura forzata da variabile d&apos;ambiente (CANDIDATURE_APERTE=si): il modulo è aperto anche se la casella qui sotto è spenta. Per chiuderlo va tolta la variabile su Vercel.</Avviso>}
+      {!hubspot && nIscritti === 0 && <Avviso tipo="attenzione">Né verifica HubSpot né elenco iscritti: il modulo non può essere aperto finché non configuri HubSpot o carichi l&apos;elenco (sezione in fondo).</Avviso>}
       <div className="grid gap-6 xl:grid-cols-2">
         <Riquadro titolo="Pubblicazione e dati">
           <form action={salvaImpostazioni} className="space-y-4 text-sm">
             <label className="flex items-start gap-3 rounded-xl border border-oro/50 bg-oro-chiaro p-4">
               <input type="checkbox" name="candidature_aperte" defaultChecked={aperte === "si"} className="mt-1 size-5" />
-              <span><strong>Candidature aperte al pubblico</strong><br />Scadenza: {SCADENZA_TESTO}, ore 23:59. Servono anche l&apos;informativa privacy e l&apos;elenco degli iscritti. Finché è spento, il modulo accetta solo invii di PROVA dagli utenti collegati.</span>
+              <span><strong>Candidature aperte al pubblico</strong><br />Scadenza: {SCADENZA_TESTO}, ore 23:59. Servono anche l&apos;informativa privacy e la verifica HubSpot o l&apos;elenco degli iscritti. Finché è spento, il modulo accetta solo invii di PROVA dagli utenti collegati.</span>
             </label>
             <L t="Link informativa privacy (approvata: /privacy)"><input name="privacy_url" defaultValue={privacy || process.env.PRIVACY_URL || "/privacy"} className="campo !py-2" placeholder="/privacy" /></L>
             <L t="Indirizzo pubblico del modulo (per i messaggi)"><input name="url_pubblico" type="url" defaultValue={url} className="campo !py-2" placeholder="https://..." /></L>
@@ -78,7 +85,7 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
 
       <Riquadro titolo={<span id="iscritti">Iscritti ai programmi high ticket – chi può candidarsi</span>} className="mt-6">
         <p className="mb-4 text-sm">
-          Si può candidare solo chi inserisce un&apos;email presente in questo elenco. Iscritti caricati: <strong>{nIscritti}</strong>
+          Si può candidare chi risulta high ticket su HubSpot{hubspot ? "" : " (non configurato)"} oppure inserisce un&apos;email presente in questo elenco. Iscritti caricati: <strong>{nIscritti}</strong>
           {perProgramma.length > 0 && <> — {perProgramma.map((p) => `${p.programma ?? "senza programma"}: ${p.n}`).join(" · ")}</>}
         </p>
         <form action={caricaIscritti} className="grid gap-3 text-sm md:grid-cols-2">
@@ -103,7 +110,7 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
                 <form action={rimuoviIscritto}><input type="hidden" name="email" value={t.email} /><button className="text-xs text-red-700 underline">Rimuovi</button></form>
               </li>
             ))}
-            {!trovati.length && <li className="py-2 text-grigio">Nessun iscritto trovato: la persona non potrà candidarsi con questa email.</li>}
+            {!trovati.length && <li className="py-2 text-grigio">Nessun iscritto trovato in questo elenco{hubspot ? ": potrà candidarsi solo se risulta high ticket su HubSpot." : ": la persona non potrà candidarsi con questa email."}</li>}
           </ul>
         )}
       </Riquadro>

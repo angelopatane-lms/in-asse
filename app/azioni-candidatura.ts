@@ -8,6 +8,7 @@ import { suggerisciEsperienza } from "@/lib/calcoli";
 import { trovaComune } from "@/lib/comuni";
 import { adesso, esegui, leggiImpostazione, registra, una } from "@/lib/db";
 import { accoda, testoConferma } from "@/lib/email";
+import { cercaHighTicket, hubspotConfigurato } from "@/lib/hubspot";
 import { DICHIARAZIONI, DOMANDE, ORE_SETTIMANA, SCADENZA_ISO } from "@/lib/testi";
 
 export interface EsitoInvio {
@@ -42,12 +43,18 @@ const schema = z.object({
 });
 
 export async function statoModulo() {
-  const aperto = (await leggiImpostazione("candidature_aperte")) === "si";
+  const impostazione = (await leggiImpostazione("candidature_aperte")) === "si";
+  const forzataDaAmbiente = process.env.CANDIDATURE_APERTE === "si";
+  const aperto = impostazione || forzataDaAmbiente;
   // Informativa approvata dal consulente: pubblicata nel portale su /privacy
   const privacy = (await leggiImpostazione("privacy_url")) || process.env.PRIVACY_URL || "/privacy";
   const scaduto = Date.now() > new Date(SCADENZA_ISO).getTime();
   const iscritti = Number((await una<{ n: number }>("SELECT COUNT(*) AS n FROM iscritti"))?.n ?? 0);
-  return { aperto: aperto && !!privacy && iscritti > 0 && !scaduto, privacy, scaduto, pubblicato: aperto, iscritti };
+  const hubspot = hubspotConfigurato();
+  return {
+    aperto: aperto && !!privacy && (hubspot || iscritti > 0) && !scaduto,
+    privacy, scaduto, pubblicato: aperto, forzataDaAmbiente, hubspot, iscritti,
+  };
 }
 
 const ultimiInvii = new Map<string, number[]>();
@@ -79,13 +86,26 @@ export async function inviaCandidatura(_prec: EsitoInvio, fd: FormData): Promise
   const v = r.data;
   const emailNorm = v.email;
 
-  // Solo chi è iscritto a un programma high ticket (elenco caricato in Impostazioni).
+  // Solo chi è iscritto a un programma high ticket: verifica in tempo reale su HubSpot (Contratti)
+  // oppure elenco "iscritti" caricato a mano in Impostazioni (integrazione, es. email diverse).
   // Le candidature di PROVA degli utenti collegati sono esentate, per poter fare i test.
   const iscritto = await una<{ programma: string | null }>("SELECT programma FROM iscritti WHERE email = ?", [emailNorm]);
-  if (!iscritto && !prova) {
+  let programma: string | null = iscritto ? (iscritto.programma ?? "Iscritto") : null;
+  let hubspotGiu = false;
+  if (stato.hubspot) {
+    const esito = await cercaHighTicket(valori.email);
+    if ("errore" in esito) {
+      hubspotGiu = true;
+      console.error("Verifica HubSpot non riuscita:", esito.errore);
+    } else if (esito.trovato) {
+      programma = esito.programmi.join(", ");
+    }
+  }
+  if (!programma && !prova) {
+    if (hubspotGiu) return { valori, messaggio: "Verifica momentaneamente non disponibile, riprova tra qualche minuto." };
     return {
       valori,
-      errori: { email: "Questa email non risulta tra gli iscritti ai programmi Leone Master School. Usa l'email con cui ti sei iscritto; se pensi sia un errore scrivi a info@leonemasterschool.it." },
+      errori: { email: "Questa email non risulta tra gli iscritti ai programmi Leone Master School. Usa l'email con cui ti sei iscritto al tuo programma oppure contatta il tuo consulente." },
       messaggio: "Controlla i campi evidenziati.",
     };
   }
@@ -113,7 +133,7 @@ export async function inviaCandidatura(_prec: EsitoInvio, fd: FormData): Promise
       quando, prova ? 1 : 0, v.nome, v.telefono, v.email, v.citta_residenza, v.citta_desiderata, v.professione,
       v.motivazione, v.esp_vendita, v.esp_impresa, v.esp_team, v.ore_settimana, v.obiettivo_economico, v.qualita,
       v.competenze, v.perche_te, v.impegno_tre_mesi, quando, quando, quando, quando, stato.privacy || null,
-      emailNorm, telNorm, dup?.codice ?? null, iscritto ? (iscritto.programma ?? "Iscritto") : "Non verificato (prova)",
+      emailNorm, telNorm, dup?.codice ?? null, programma ?? "Non verificato (prova)",
     ],
   );
   const id = Number(ins.lastInsertRowid);

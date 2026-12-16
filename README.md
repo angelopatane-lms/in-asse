@@ -24,7 +24,10 @@ territoriale e dashboard direzionale.
 ## Regole già applicate
 
 - Scadenza candidature: **30 dicembre 2026, ore 23:59** (`lib/testi.ts`).
-- Il modulo è **chiuso** finché un amministratore non attiva "Candidature aperte" e imposta il link privacy.
+- Il modulo è **chiuso** finché un amministratore non attiva "Candidature aperte" (oppure la variabile
+  `CANDIDATURE_APERTE=si`), c'è il link privacy e c'è almeno una verifica degli iscritti (HubSpot o elenco caricato).
+- Possono candidarsi solo gli iscritti ai programmi **high ticket**: verifica in tempo reale su HubSpot
+  (oggetto "Contratti", esclusi ICMD e Amore da Favola) oppure elenco iscritti caricato in Impostazioni.
   Da chiuso, solo gli utenti collegati possono inviare candidature di **prova** (ID `PROVA-…`), escluse dalle statistiche.
 - ID univoco `LMS-FP-0001`, segnalazione duplicati per email o telefono.
 - Provincia e regione ricavate dal comune (elenco ISTAT); i comuni non riconosciuti vengono segnalati.
@@ -46,8 +49,33 @@ npm run dev
 
 1. Su vercel.com: **Add New → Project → Import** del repository `me192/in-asse`.
 2. Nel progetto: **Storage → Turso** (crea il database): le variabili `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` vengono aggiunte da sole.
-3. **Settings → Environment Variables**: `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (e, se serve, `RESEND_API_KEY`, `EMAIL_MITTENTE`). Poi **Redeploy**.
+3. **Settings → Environment Variables**: `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `HUBSPOT_TOKEN`,
+   `CANDIDATURE_APERTE` (e, se serve, `RESEND_API_KEY`, `EMAIL_MITTENTE`). Poi **Redeploy**.
 4. Entra in `/accesso`, imposta privacy e numero Unlimited, fai una candidatura di prova, eliminala, apri le candidature.
+
+## Variabili d'ambiente
+
+| Variabile | A cosa serve |
+|---|---|
+| `DATABASE_URL` / `DATABASE_AUTH_TOKEN` (o `TURSO_*`) | Database (file in locale, Turso in produzione) |
+| `SESSION_SECRET` | Chiave delle sessioni (almeno 32 caratteri casuali) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Primo amministratore |
+| `PRIVACY_URL` | Link all'informativa (predefinito `/privacy`) |
+| `RESEND_API_KEY` / `EMAIL_MITTENTE` | Invio email (facoltativo) |
+| `HUBSPOT_TOKEN` | Verifica in tempo reale degli iscritti high ticket su HubSpot (vedi sotto) |
+| `CANDIDATURE_APERTE` | `si` apre il modulo senza passare dall'area riservata |
+| `HUBSPOT_API_BASE` | Solo per i test: server HubSpot finto (predefinito `https://api.hubapi.com`) |
+
+### Verifica HubSpot
+
+Un super amministratore HubSpot crea un'**app privata** (Impostazioni → Integrazioni → App private → Crea),
+ad esempio "Portale Unlimited", con gli scope **`crm.objects.custom.read`** e **`crm.schemas.custom.read`**,
+e copia il token in `HUBSPOT_TOKEN` su Vercel. Il portale cerca l'email nell'oggetto personalizzato
+"Contratti" (`2-197925802`) e accetta chi ha almeno un contratto con un prodotto diverso da quelli esclusi
+(ICMD in tutte le versioni e Amore da Favola: elenco in `lib/hubspot.ts`). I programmi trovati vengono salvati
+nella candidatura. Se HubSpot non risponde e l'email non è nell'elenco manuale, il candidato vede
+"Verifica momentaneamente non disponibile, riprova tra qualche minuto" e non perde quanto ha scritto.
+L'elenco iscritti in Impostazioni resta come integrazione (es. chi si è iscritto con un'altra email).
 
 ## Collegamento a Leone Master School
 
