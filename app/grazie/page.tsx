@@ -5,7 +5,7 @@ import { CONFERMA, FIRMA } from "@/lib/testi";
 export default async function Grazie({ searchParams }: { searchParams: Promise<{ prova?: string }> }) {
   const { prova } = await searchParams;
   return (
-    <main className="flex min-h-screen flex-col bg-nero text-white">
+    <main className="sfondo-lms flex min-h-screen flex-col text-white">
       <div className="mx-auto flex max-w-xl flex-1 flex-col justify-center px-6 py-16 text-center">
         <Logo />
         <div className="mx-auto my-8 h-px w-16 bg-oro" />

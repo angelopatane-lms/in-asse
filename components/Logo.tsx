@@ -6,7 +6,7 @@ export function Logo({ piccolo = false }: { piccolo?: boolean }) {
   const ufficiale = existsSync(path.join(process.cwd(), "public", "logo.png"));
   if (ufficiale) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src="/logo.png" alt="Leone Master School" className={piccolo ? "h-8 w-auto" : "h-16 w-auto"} />;
+    return <img src="/logo.png" alt="Leone Master School" className={`mx-auto ${piccolo ? "h-8 w-auto" : "h-14 w-auto sm:h-16"}`} />;
   }
   return (
     <div className="text-center leading-none">

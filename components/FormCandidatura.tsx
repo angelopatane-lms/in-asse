@@ -39,8 +39,8 @@ export function FormCandidatura({ sezioni, dichiarazioni, privacyUrl, prova }: P
       <fieldset className="space-y-4">
         <legend className="mb-6 w-full border-b border-oro/40 pb-3 font-serif text-2xl font-semibold">Sezione 4 – Dichiarazioni finali</legend>
         {dichiarazioni.map((d) => (
-          <label key={d.campo} className="flex cursor-pointer gap-3 rounded-xl border border-linea bg-white p-4 has-[:checked]:border-oro">
-            <input type="checkbox" name={d.campo} className="mt-1 size-5 shrink-0 accent-[#c5a253]" required />
+          <label key={d.campo} className="flex cursor-pointer gap-3 rounded-xl border border-linea bg-white p-4 has-[:checked]:border-nero">
+            <input type="checkbox" name={d.campo} className="mt-1 size-5 shrink-0 accent-[#132e55]" required />
             <span className="text-[15px] leading-relaxed">
               {d.testo}
               {d.campo === "dich_privacy" && privacyUrl && (
@@ -78,8 +78,8 @@ function Campo({ d, valore, errore }: { d: Domanda; valore?: string; errore?: st
     return (
       <div className="space-y-2" role="radiogroup">
         {d.opzioni!.map((o) => (
-          <label key={o} className="flex cursor-pointer items-center gap-3 rounded-xl border border-linea bg-white px-4 py-3 has-[:checked]:border-oro has-[:checked]:bg-oro-chiaro">
-            <input type="radio" name={d.campo} value={o} defaultChecked={valore === o} className="size-5 accent-[#c5a253]" required />
+          <label key={o} className="flex cursor-pointer items-center gap-3 rounded-xl border border-linea bg-white px-4 py-3 has-[:checked]:border-nero has-[:checked]:bg-oro-chiaro">
+            <input type="radio" name={d.campo} value={o} defaultChecked={valore === o} className="size-5 accent-[#132e55]" required />
             <span>{o}</span>
           </label>
         ))}

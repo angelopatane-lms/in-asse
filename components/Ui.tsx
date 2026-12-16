@@ -20,7 +20,7 @@ export function Numero({ etichetta, valore, nota, evidenza }: { etichetta: strin
   return (
     <div className={`rounded-2xl border p-5 ${evidenza ? "border-nero bg-nero text-white" : "border-linea bg-white"}`}>
       <p className={`text-xs uppercase tracking-[0.12em] ${evidenza ? "text-oro" : "text-grigio"}`}>{etichetta}</p>
-      <p className="mt-2 font-serif text-4xl font-semibold tabular-nums">{valore}</p>
+      <p className="mt-2 font-serif text-4xl font-semibold [font-variant-numeric:lining-nums_tabular-nums]">{valore}</p>
       {nota && <p className={`mt-1 text-xs ${evidenza ? "text-white/60" : "text-grigio"}`}>{nota}</p>}
     </div>
   );
@@ -35,8 +35,8 @@ export function Barre({ dati, vuoto = "Nessun dato" }: { dati: { etichetta: stri
       {dati.map((d) => (
         <li key={d.etichetta} className="group grid grid-cols-[minmax(0,9rem)_1fr_2.5rem] items-center gap-3 text-sm" title={d.dettaglio ?? `${d.etichetta}: ${d.valore}`}>
           <span className="truncate text-carbone">{d.etichetta}</span>
-          <span className="h-3 rounded-r-[4px] bg-oro-chiaro">
-            <span className="block h-3 rounded-r-[4px] bg-oro-scuro transition-colors group-hover:bg-nero" style={{ width: `${(d.valore / max) * 100}%` }} />
+          <span className="h-3 rounded-r-[4px] bg-[#e8edf4]">
+            <span className="block h-3 rounded-r-[4px] bg-nero transition-colors group-hover:bg-[#1d4579]" style={{ width: `${(d.valore / max) * 100}%` }} />
           </span>
           <span className="num font-medium">{d.valore}</span>
         </li>

@@ -13,7 +13,7 @@ export default async function Pagina() {
 
   return (
     <main className="min-h-screen">
-      <header className="bg-nero text-white">
+      <header className="sfondo-lms text-white">
         <div className="mx-auto max-w-2xl px-5 pb-12 pt-10 text-center">
           <Logo />
           <div className="mx-auto my-8 h-px w-16 bg-oro" />

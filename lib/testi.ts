@@ -88,7 +88,7 @@ export const DICHIARAZIONI = [
   { campo: "dich_privacy", testo: "Dichiaro di aver preso visione dell'informativa sul trattamento dei dati personali." },
 ];
 
-export const CHIUSURA = "TI SELEZIONERÒ PER LE TUE AZIONI, NON PER GLI INTENTI O I SOLDI CHE HAI SUL CONTO CORRENTE.";
+export const CHIUSURA = "TI SELEZIONERÒ PER LE TUE AZIONI, NON PER LE TUE PAROLE.";
 export const FIRMA = "Leonardo Leone";
 
 export const CONFERMA = [
@@ -125,7 +125,7 @@ Se vuoi diventare parte attiva di questo grande progetto, compila la manifestazi
 
 ${link}
 
-Ricorda: ti selezionerò per le tue azioni, non per gli intenti o i soldi che hai sul conto corrente.
+Ricorda: ti selezionerò per le tue azioni, non per le tue parole.
 
 Insieme possiamo migliorare la nostra vita aiutando migliaia di persone a migliorare la loro.
 

@@ -1,20 +1,23 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-oro: #c5a253;
-  --color-oro-scuro: #8f7232;
-  --color-oro-chiaro: #f3ead6;
-  --color-nero: #0d0d0d;
-  --color-carbone: #1a1a1a;
-  --color-grigio: #6b6b6b;
-  --color-linea: #e7e2d8;
-  --color-carta: #faf8f4;
+  /* Palette ripresa da leonemasterschool.it */
+  --color-nero: #132e55;        /* blu notte LMS (sfondi scuri, testi forti) */
+  --color-notte: #0a172b;       /* blu profondo */
+  --color-carbone: #1e3a5f;     /* testo principale */
+  --color-oro: #d8cab5;         /* champagne, solo su sfondi scuri */
+  --color-oro-scuro: #75644a;   /* champagne scuro, accenti su bianco */
+  --color-oro-chiaro: #f3eee6;  /* fondo champagne chiarissimo */
+  --color-grigio: #5f6b7a;
+  --color-linea: #e1e5ec;
+  --color-carta: #f6f6f6;
   --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-inter-tight), system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html { -webkit-text-size-adjust: 100%; }
-body { background: var(--color-carta); color: var(--color-nero); font-family: var(--font-sans); }
+body { background: var(--color-carta); color: var(--color-carbone); font-family: var(--font-sans); }
+.sfondo-lms { background: radial-gradient(120% 90% at 50% 0%, #1d4579 0%, #183b6d 35%, #132e55 70%, #0a172b 100%); }
 
 .campo {
   width: 100%;
@@ -26,27 +29,29 @@ body { background: var(--color-carta); color: var(--color-nero); font-family: va
   line-height: 1.45;
   transition: border-color .15s, box-shadow .15s;
 }
-.campo:focus { outline: none; border-color: var(--color-oro); box-shadow: 0 0 0 3px rgb(197 162 83 / .25); }
+.campo:focus { outline: none; border-color: var(--color-nero); box-shadow: 0 0 0 3px rgb(19 46 85 / .15); }
 .campo[aria-invalid="true"] { border-color: #b42318; }
 
 .btn-oro {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  background: var(--color-oro); color: var(--color-nero); font-weight: 600;
-  border-radius: 999px; padding: .85rem 1.6rem; letter-spacing: .04em;
+  background: var(--color-nero); color: #fff; font-weight: 600; text-transform: uppercase;
+  border-radius: 6px; padding: .95rem 1.8rem; letter-spacing: .03em; font-size: .95rem;
   transition: background .15s;
 }
-.btn-oro:hover { background: #d4b46a; }
+.btn-oro:hover { background: #1d4579; }
+.btn-chiaro { display: inline-flex; align-items: center; justify-content: center; background: #fff; color: var(--color-nero); font-weight: 600; text-transform: uppercase; border-radius: 6px; padding: .9rem 1.6rem; letter-spacing: .03em; }
+.btn-chiaro:hover { background: var(--color-oro-chiaro); }
 .btn-oro:disabled { opacity: .6; }
 .btn-linea {
   display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
   border: 1px solid var(--color-linea); background: #fff; border-radius: 8px; padding: .45rem .8rem; font-size: .875rem;
 }
-.btn-linea:hover { border-color: var(--color-oro); }
+.btn-linea:hover { border-color: var(--color-nero); }
 
 .tabella { width: 100%; border-collapse: collapse; font-size: .85rem; }
 .tabella th { text-align: left; font-weight: 600; color: var(--color-grigio); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; padding: .6rem .7rem; border-bottom: 1px solid var(--color-linea); white-space: nowrap; background: #fff; position: sticky; top: 0; }
 .tabella td { padding: .6rem .7rem; border-bottom: 1px solid var(--color-linea); vertical-align: top; }
-.tabella tr:hover td { background: #fdfbf6; }
+.tabella tr:hover td { background: #f7f9fc; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .etichetta { display: inline-block; font-size: .72rem; padding: .15rem .5rem; border-radius: 999px; border: 1px solid var(--color-linea); background: #fff; white-space: nowrap; }
