@@ -43,9 +43,11 @@ const schema = z.object({
 
 export async function statoModulo() {
   const aperto = (await leggiImpostazione("candidature_aperte")) === "si";
-  const privacy = (await leggiImpostazione("privacy_url")) || process.env.PRIVACY_URL || "";
+  // Informativa approvata dal consulente: pubblicata nel portale su /privacy
+  const privacy = (await leggiImpostazione("privacy_url")) || process.env.PRIVACY_URL || "/privacy";
   const scaduto = Date.now() > new Date(SCADENZA_ISO).getTime();
-  return { aperto: aperto && !!privacy && !scaduto, privacy, scaduto, pubblicato: aperto };
+  const iscritti = Number((await una<{ n: number }>("SELECT COUNT(*) AS n FROM iscritti"))?.n ?? 0);
+  return { aperto: aperto && !!privacy && iscritti > 0 && !scaduto, privacy, scaduto, pubblicato: aperto, iscritti };
 }
 
 const ultimiInvii = new Map<string, number[]>();
@@ -53,6 +55,7 @@ const ultimiInvii = new Map<string, number[]>();
 export async function inviaCandidatura(_prec: EsitoInvio, fd: FormData): Promise<EsitoInvio> {
   const valori: Record<string, string> = {};
   for (const d of DOMANDE) valori[d.campo] = String(fd.get(d.campo) ?? "");
+  for (const d of DICHIARAZIONI) valori[d.campo] = String(fd.get(d.campo) ?? "");
 
   // trappola anti-spam: campo nascosto che le persone non compilano
   if (String(fd.get("sito_web") ?? "")) return { messaggio: "Invio non valido." };
@@ -64,12 +67,6 @@ export async function inviaCandidatura(_prec: EsitoInvio, fd: FormData): Promise
     return { valori, messaggio: stato.scaduto ? "Il termine per le candidature è scaduto." : "Le candidature non sono ancora aperte." };
   }
 
-  // limite semplice: max 5 invii ogni 10 minuti per indirizzo
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "locale";
-  const ora = Date.now();
-  const recenti = (ultimiInvii.get(ip) ?? []).filter((t) => ora - t < 600_000);
-  if (recenti.length >= 5 && !utente) return { valori, messaggio: "Troppi invii. Riprova tra qualche minuto." };
-  ultimiInvii.set(ip, [...recenti, ora]);
 
   const dati: Record<string, unknown> = { ...valori };
   for (const d of DICHIARAZIONI) dati[d.campo] = fd.get(d.campo) ?? "";
@@ -81,6 +78,23 @@ export async function inviaCandidatura(_prec: EsitoInvio, fd: FormData): Promise
   }
   const v = r.data;
   const emailNorm = v.email;
+
+  // Solo chi è iscritto a un programma high ticket (elenco caricato in Impostazioni).
+  // Le candidature di PROVA degli utenti collegati sono esentate, per poter fare i test.
+  const iscritto = await una<{ programma: string | null }>("SELECT programma FROM iscritti WHERE email = ?", [emailNorm]);
+  if (!iscritto && !prova) {
+    return {
+      valori,
+      errori: { email: "Questa email non risulta tra gli iscritti ai programmi Leone Master School. Usa l'email con cui ti sei iscritto; se pensi sia un errore scrivi a info@leonemasterschool.it." },
+      messaggio: "Controlla i campi evidenziati.",
+    };
+  }
+  // limite: max 5 candidature valide ogni 10 minuti per indirizzo (gli invii con errori non contano)
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "locale";
+  const ora = Date.now();
+  const recenti = (ultimiInvii.get(ip) ?? []).filter((t) => ora - t < 600_000);
+  if (recenti.length >= 5 && !utente) return { valori, messaggio: "Troppi invii. Riprova tra qualche minuto." };
+  ultimiInvii.set(ip, [...recenti, ora]);
   const telNorm = v.telefono.replace(/\D/g, "").replace(/^(0039|39)(?=3\d{8,9}$)/, "").slice(-10);
   const quando = adesso();
 
@@ -93,13 +107,13 @@ export async function inviaCandidatura(_prec: EsitoInvio, fd: FormData): Promise
     `INSERT INTO candidature (creata_il, prova, nome, telefono, email, citta_residenza, citta_desiderata, professione,
       motivazione, esp_vendita, esp_impresa, esp_team, ore_settimana, obiettivo_economico, qualita, competenze,
       perche_te, impegno_tre_mesi, dich_recupero, dich_selezione, dich_territorio, dich_privacy, privacy_url,
-      email_norm, telefono_norm, duplicato_di)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      email_norm, telefono_norm, duplicato_di, programma)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     [
       quando, prova ? 1 : 0, v.nome, v.telefono, v.email, v.citta_residenza, v.citta_desiderata, v.professione,
       v.motivazione, v.esp_vendita, v.esp_impresa, v.esp_team, v.ore_settimana, v.obiettivo_economico, v.qualita,
       v.competenze, v.perche_te, v.impegno_tre_mesi, quando, quando, quando, quando, stato.privacy || null,
-      emailNorm, telNorm, dup?.codice ?? null,
+      emailNorm, telNorm, dup?.codice ?? null, iscritto ? (iscritto.programma ?? "Iscritto") : "Non verificato (prova)",
     ],
   );
   const id = Number(ins.lastInsertRowid);

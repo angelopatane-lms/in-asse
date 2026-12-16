@@ -29,6 +29,7 @@ export function FormCandidatura({ sezioni, dichiarazioni, privacyUrl, prova }: P
               <label htmlFor={d.campo} className="mb-2 block font-medium">
                 <span className="mr-1 text-oro-scuro">{d.numero}.</span> {d.testo}
               </label>
+              {d.aiuto && <p className="-mt-1 mb-2 text-sm text-grigio">{d.aiuto}</p>}
               <Campo d={d} valore={val[d.campo]} errore={err[d.campo]} />
               {err[d.campo] && <p className="mt-1.5 text-sm text-red-700">{err[d.campo]}</p>}
             </div>
@@ -40,7 +41,7 @@ export function FormCandidatura({ sezioni, dichiarazioni, privacyUrl, prova }: P
         <legend className="mb-6 w-full border-b border-oro/40 pb-3 font-serif text-2xl font-semibold">Sezione 4 – Dichiarazioni finali</legend>
         {dichiarazioni.map((d) => (
           <label key={d.campo} className="flex cursor-pointer gap-3 rounded-xl border border-linea bg-white p-4 has-[:checked]:border-nero">
-            <input type="checkbox" name={d.campo} className="mt-1 size-5 shrink-0 accent-[#132e55]" required />
+            <input type="checkbox" name={d.campo} defaultChecked={val[d.campo] === "on"} className="mt-1 size-5 shrink-0 accent-[#132e55]" required />
             <span className="text-[15px] leading-relaxed">
               {d.testo}
               {d.campo === "dich_privacy" && privacyUrl && (

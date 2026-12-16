@@ -1,5 +1,5 @@
 // Informativa privacy specifica per la selezione Founding Partner.
-// BOZZA da far validare al consulente privacy di LMS prima di collegarla al modulo.
+// Approvata dal consulente privacy di LMS il 16/12/2026.
 
 export const PRIVACY_VERSIONE = "Versione 1.0 del 16/12/2026";
 export const PRIVACY_TITOLO = "Informativa sul trattamento dei dati personali – Selezione LMS Founding Partner";

@@ -22,7 +22,7 @@ export default async function Scheda({ params, searchParams }: { params: Promise
 
   return (
     <>
-      <Titolo sotto={<>{c.codice} · candidatura del {dataOraIt(c.creata_il)} · <Stato stato={c.stato} /></>}>{c.nome}</Titolo>
+      <Titolo sotto={<>{c.codice} · candidatura del {dataOraIt(c.creata_il)} · iscritto a: <strong>{c.programma ?? "—"}</strong> · <Stato stato={c.stato} /></>}>{c.nome}</Titolo>
       {salvato && <Avviso tipo="ok">Modifiche salvate.</Avviso>}
       {Number(c.prova) === 1 && <Avviso>Questa è una candidatura di PROVA: non compare in dashboard e statistiche.</Avviso>}
       {c.duplicati.length > 0 && <Avviso tipo="attenzione">Possibile duplicato: stessa email o telefono di {c.duplicati.join(", ")}.</Avviso>}

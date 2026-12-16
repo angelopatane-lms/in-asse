@@ -40,7 +40,7 @@ export default async function Candidati({ searchParams }: { searchParams: Promis
         <table className="tabella">
           <thead>
             <tr>
-              <th>ID</th><th>Data</th><th>Nome e cognome</th><th>Telefono</th><th>Email</th><th>Residenza</th><th>Città desiderata</th>
+              <th>ID</th><th>Data</th><th>Nome e cognome</th><th>Programma</th><th>Telefono</th><th>Email</th><th>Residenza</th><th>Città desiderata</th>
               <th>Prov.</th><th>Regione</th><th>Ore/sett.</th><th>Vendita</th><th>Impresa</th><th>Team</th><th>Responsabile</th>
               <th>Stato</th><th>Ultimo contatto</th><th>Prossima azione</th><th>Data</th>
             </tr>
@@ -54,6 +54,7 @@ export default async function Candidati({ searchParams }: { searchParams: Promis
                 </td>
                 <td>{dataIt(x.creata_il)}</td>
                 <td className="whitespace-nowrap font-medium">{x.nome}</td>
+                <td className="whitespace-nowrap">{x.programma ?? "—"}</td>
                 <td className="whitespace-nowrap"><a href={`tel:${x.telefono}`}>{x.telefono}</a></td>
                 <td><a href={`mailto:${x.email}`}>{x.email}</a></td>
                 <td>{x.citta_residenza}</td>
@@ -69,7 +70,7 @@ export default async function Candidati({ searchParams }: { searchParams: Promis
                 <td className={x.scadenza === "scaduta" ? "font-semibold text-red-700" : x.scadenza === "oggi" ? "font-semibold text-amber-700" : ""}>{dataIt(x.data_prossima_azione)}</td>
               </tr>
             ))}
-            {!c.length && <tr><td colSpan={18} className="text-grigio">Nessun candidato.</td></tr>}
+            {!c.length && <tr><td colSpan={19} className="text-grigio">Nessun candidato.</td></tr>}
           </tbody>
         </table>
       </Riquadro>

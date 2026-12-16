@@ -29,6 +29,7 @@ export interface Candidato extends Partial<Monitoraggio> {
   dich_privacy: string;
   privacy_url: string | null;
   duplicato_di: string | null;
+  programma: string | null;
   provincia: string | null;
   sigla: string | null;
   regione: string | null;

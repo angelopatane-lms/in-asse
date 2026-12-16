@@ -159,3 +159,39 @@ export async function scartaEmail(id: number) {
   await registra(u.email, null, "Email scartata", String(id));
   revalidatePath("/admin/email");
 }
+
+export async function caricaIscritti(fd: FormData) {
+  const u = await richiediUtente("admin");
+  const file = fd.get("file");
+  let testo = String(fd.get("elenco") ?? "");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 10_000_000) redirect("/admin/impostazioni?errore=file");
+    testo = (await file.text()) + "\n" + testo;
+  }
+  const { estraiIscritti } = await import("@/lib/csv");
+  const lista = estraiIscritti(testo, testo.trim() ? (String(fd.get("programma") ?? "").trim() || null) : null);
+  if (!lista.length) redirect("/admin/impostazioni?errore=iscritti#iscritti");
+  const quando = adesso();
+  const istruzioni: { sql: string; args: (string | null)[] }[] = [];
+  if (fd.get("modo") === "sostituisci") istruzioni.push({ sql: "DELETE FROM iscritti", args: [] });
+  for (const i of lista) {
+    istruzioni.push({
+      sql: `INSERT INTO iscritti (email, nome, programma, caricato_il) VALUES (?,?,?,?)
+            ON CONFLICT(email) DO UPDATE SET nome=COALESCE(excluded.nome, iscritti.nome), programma=COALESCE(excluded.programma, iscritti.programma), caricato_il=excluded.caricato_il`,
+      args: [i.email, i.nome, i.programma, quando],
+    });
+  }
+  const { db } = await import("@/lib/db");
+  await (await db()).batch(istruzioni, "write");
+  await registra(u.email, null, "Elenco iscritti caricato", `${lista.length} email (${fd.get("modo") === "sostituisci" ? "sostituito" : "aggiunte"})`);
+  revalidatePath("/admin/impostazioni");
+  redirect(`/admin/impostazioni?iscritti=${lista.length}#iscritti`);
+}
+
+export async function rimuoviIscritto(fd: FormData) {
+  const u = await richiediUtente("admin");
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  await esegui("DELETE FROM iscritti WHERE email = ?", [email]);
+  await registra(u.email, null, "Iscritto rimosso dall'elenco", email);
+  redirect("/admin/impostazioni#iscritti");
+}

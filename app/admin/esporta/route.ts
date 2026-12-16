@@ -30,7 +30,7 @@ export async function GET(req: Request) {
       ["Contatti", (x) => x.contatti], ["Appuntamenti", (x) => x.appuntamenti], ["Contratti", (x) => x.contratti],
       ["Conversione", (x) => x.conversione], ["Qualificazione", (x) => x.qualificazione], ["Validato da", (x) => x.validato_da], ["Validato il", (x) => x.validato_il]];
   } else {
-    colonne = [["ID", (x) => x.codice], ["Data candidatura", (x) => x.creata_il], ["Nome e cognome", (x) => x.nome],
+    colonne = [["ID", (x) => x.codice], ["Data candidatura", (x) => x.creata_il], ["Nome e cognome", (x) => x.nome], ["Programma", (x) => x.programma],
       ["Telefono", (x) => x.telefono], ["Email", (x) => x.email], ["Città di residenza", (x) => x.citta_residenza],
       ["Città desiderata", (x) => x.citta_desiderata], ["Provincia", (x) => x.provincia], ["Regione", (x) => x.regione],
       ["Professione", (x) => x.professione], ["Esperienza commerciale", (x) => x.val_vendita],

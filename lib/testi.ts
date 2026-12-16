@@ -24,6 +24,7 @@ export interface Domanda {
   testo: string;
   tipo: TipoDomanda;
   opzioni?: string[];
+  aiuto?: string;
 }
 
 export const ORE_SETTIMANA = [
@@ -51,7 +52,7 @@ export const SEZIONI: { titolo: string; domande: Domanda[] }[] = [
     domande: [
       { campo: "nome", numero: 1, testo: "Nome e cognome", tipo: "breve" },
       { campo: "telefono", numero: 2, testo: "Numero di telefono", tipo: "telefono" },
-      { campo: "email", numero: 3, testo: "Email", tipo: "email" },
+      { campo: "email", numero: 3, testo: "Email", tipo: "email", aiuto: "Usa l'email con cui sei iscritto al tuo programma Leone Master School." },
       { campo: "citta_residenza", numero: 4, testo: "In quale città vivi?", tipo: "citta" },
       { campo: "citta_desiderata", numero: 5, testo: "In quale città vorresti aprire una Leone Master School?", tipo: "citta" },
     ],

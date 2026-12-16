@@ -97,6 +97,13 @@ const SCHEMA = [
     azione TEXT NOT NULL,
     dettagli TEXT
   )`,
+  // Iscritti ai programmi high ticket: solo queste email possono candidarsi
+  `CREATE TABLE IF NOT EXISTS iscritti (
+    email TEXT PRIMARY KEY,
+    nome TEXT,
+    programma TEXT,
+    caricato_il TEXT NOT NULL
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_cand_email ON candidature(email_norm)`,
   `CREATE INDEX IF NOT EXISTS idx_cand_tel ON candidature(telefono_norm)`,
 ];
@@ -112,6 +119,10 @@ export async function db(): Promise<Client> {
     pronto = (async () => {
       await c.execute("PRAGMA foreign_keys = ON");
       await c.batch(SCHEMA, "write");
+      // Migrazioni: colonne aggiunte dopo la prima pubblicazione (ignora se già presenti)
+      for (const m of ["ALTER TABLE candidature ADD COLUMN programma TEXT"]) {
+        try { await c.execute(m); } catch { /* colonna già esistente */ }
+      }
     })();
   }
   await pronto;

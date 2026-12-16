@@ -3,11 +3,14 @@ import { richiediUtente } from "@/lib/auth";
 import { leggiImpostazione, tutte, una } from "@/lib/db";
 import { emailConfigurata } from "@/lib/email";
 import { SCADENZA_TESTO } from "@/lib/testi";
-import { creaUtente, disattivaUtente, eliminaProve, salvaImpostazioni } from "../azioni";
+import { caricaIscritti, creaUtente, disattivaUtente, eliminaProve, rimuoviIscritto, salvaImpostazioni } from "../azioni";
 
-export default async function Impostazioni({ searchParams }: { searchParams: Promise<{ salvato?: string; errore?: string }> }) {
+export default async function Impostazioni({ searchParams }: { searchParams: Promise<{ salvato?: string; errore?: string; iscritti?: string; cerca?: string }> }) {
   const u = await richiediUtente("admin");
-  const { salvato, errore } = await searchParams;
+  const { salvato, errore, iscritti: caricati, cerca } = await searchParams;
+  const nIscritti = Number((await una<{ n: number }>("SELECT COUNT(*) AS n FROM iscritti"))?.n ?? 0);
+  const perProgramma = await tutte<{ programma: string | null; n: number }>("SELECT programma, COUNT(*) AS n FROM iscritti GROUP BY programma ORDER BY n DESC");
+  const trovati = cerca ? await tutte<{ email: string; nome: string | null; programma: string | null }>("SELECT email, nome, programma FROM iscritti WHERE email LIKE ? OR nome LIKE ? LIMIT 20", [`%${cerca.toLowerCase()}%`, `%${cerca}%`]) : [];
   const k = async (c: string) => (await leggiImpostazione(c)) ?? "";
   const [totale, fonte, privacy, responsabile, url, auto, aperte] = await Promise.all(
     ["totale_unlimited", "fonte_unlimited", "privacy_url", "email_responsabile", "url_pubblico", "invio_automatico", "candidature_aperte"].map(k),
@@ -20,14 +23,17 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
       <Titolo>Impostazioni</Titolo>
       {salvato && <Avviso tipo="ok">Salvato.</Avviso>}
       {errore === "utente" && <Avviso tipo="attenzione">Email obbligatoria e password di almeno 10 caratteri.</Avviso>}
+      {errore === "iscritti" && <Avviso tipo="attenzione">Nessuna email valida trovata nel file o nel testo.</Avviso>}
+      {caricati && <Avviso tipo="ok">Elenco iscritti aggiornato: {caricati} email caricate.</Avviso>}
+      {nIscritti === 0 && <Avviso tipo="attenzione">Elenco iscritti ai programmi high ticket vuoto: il modulo non può essere aperto finché non lo carichi (sezione in fondo).</Avviso>}
       <div className="grid gap-6 xl:grid-cols-2">
         <Riquadro titolo="Pubblicazione e dati">
           <form action={salvaImpostazioni} className="space-y-4 text-sm">
             <label className="flex items-start gap-3 rounded-xl border border-oro/50 bg-oro-chiaro p-4">
               <input type="checkbox" name="candidature_aperte" defaultChecked={aperte === "si"} className="mt-1 size-5" />
-              <span><strong>Candidature aperte al pubblico</strong><br />Scadenza: {SCADENZA_TESTO}, ore 23:59. Serve anche il link all&apos;informativa privacy. Finché è spento, il modulo accetta solo invii di PROVA dagli utenti collegati.</span>
+              <span><strong>Candidature aperte al pubblico</strong><br />Scadenza: {SCADENZA_TESTO}, ore 23:59. Servono anche l&apos;informativa privacy e l&apos;elenco degli iscritti. Finché è spento, il modulo accetta solo invii di PROVA dagli utenti collegati.</span>
             </label>
-            <L t="Link informativa privacy (obbligatorio per aprire)"><input name="privacy_url" type="url" defaultValue={privacy || process.env.PRIVACY_URL || ""} className="campo !py-2" placeholder="https://..." /></L>
+            <L t="Link informativa privacy (approvata: /privacy)"><input name="privacy_url" defaultValue={privacy || process.env.PRIVACY_URL || "/privacy"} className="campo !py-2" placeholder="/privacy" /></L>
             <L t="Indirizzo pubblico del modulo (per i messaggi)"><input name="url_pubblico" type="url" defaultValue={url} className="campo !py-2" placeholder="https://..." /></L>
             <div className="grid grid-cols-2 gap-3">
               <L t="Numero totale Unlimited"><input name="totale_unlimited" inputMode="numeric" defaultValue={totale} className="campo !py-2" /></L>
@@ -69,6 +75,38 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
           </Riquadro>
         </div>
       </div>
+
+      <Riquadro titolo={<span id="iscritti">Iscritti ai programmi high ticket – chi può candidarsi</span>} className="mt-6">
+        <p className="mb-4 text-sm">
+          Si può candidare solo chi inserisce un&apos;email presente in questo elenco. Iscritti caricati: <strong>{nIscritti}</strong>
+          {perProgramma.length > 0 && <> — {perProgramma.map((p) => `${p.programma ?? "senza programma"}: ${p.n}`).join(" · ")}</>}
+        </p>
+        <form action={caricaIscritti} className="grid gap-3 text-sm md:grid-cols-2">
+          <L t="File CSV esportato dalla piattaforma (colonna email obbligatoria; nome e programma se presenti)"><input type="file" name="file" accept=".csv,.txt,text/csv" className="campo !py-2" /></L>
+          <L t="Programma da assegnare se il file non ha la colonna programma (es. Unlimited)"><input name="programma" className="campo !py-2" placeholder="Unlimited" /></L>
+          <L t="Oppure incolla qui le email (una per riga o separate da virgole)"><textarea name="elenco" rows={3} className="campo" /></L>
+          <div className="space-y-2">
+            <label className="flex items-center gap-2"><input type="radio" name="modo" value="aggiungi" defaultChecked /> Aggiungi all&apos;elenco esistente</label>
+            <label className="flex items-center gap-2"><input type="radio" name="modo" value="sostituisci" /> Sostituisci tutto l&apos;elenco</label>
+            <button className="btn-oro !py-2.5">Carica iscritti</button>
+          </div>
+        </form>
+        <form className="mt-6 flex gap-2 text-sm">
+          <input name="cerca" defaultValue={cerca} placeholder="Verifica un'email o un nome" className="campo !w-72 !py-2" />
+          <button className="btn-linea">Cerca</button>
+        </form>
+        {cerca && (
+          <ul className="mt-3 divide-y divide-linea text-sm">
+            {trovati.map((t) => (
+              <li key={t.email} className="flex items-center justify-between py-2">
+                <span>{t.email} {t.nome && `· ${t.nome}`} · <em>{t.programma ?? "—"}</em></span>
+                <form action={rimuoviIscritto}><input type="hidden" name="email" value={t.email} /><button className="text-xs text-red-700 underline">Rimuovi</button></form>
+              </li>
+            ))}
+            {!trovati.length && <li className="py-2 text-grigio">Nessun iscritto trovato: la persona non potrà candidarsi con questa email.</li>}
+          </ul>
+        )}
+      </Riquadro>
     </>
   );
 }
