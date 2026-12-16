@@ -1,4 +1,5 @@
 import { cercaHighTicket } from "@/lib/verifica";
+import { una } from "@/lib/db";
 
 // LA VERIFICA MENTRE SI COMPILA, non solo all'invio.
 //
@@ -28,6 +29,12 @@ export async function POST(request: Request) {
   const dati = (await request.json().catch(() => null)) as { email?: unknown } | null;
   const email = typeof dati?.email === "string" ? dati.email.trim().toLowerCase() : "";
   if (!email || !EMAIL.test(email)) return Response.json({ stato: "non_disponibile" });
+
+  // L'ELENCO CARICATO A MANO VIENE PRIMA, come fa il controllo all'invio.
+  // Serve a chi e' iscritto con un'altra email: se qui non lo guardassimo,
+  // il modulo spegnerebbe il pulsante a una persona che l'invio accetta.
+  const iscritto = await una<{ email: string }>("SELECT email FROM iscritti WHERE email = ?", [email]);
+  if (iscritto) return Response.json({ stato: "idoneo" });
 
   const esito = await cercaHighTicket(email);
   // Se la verifica non risponde si tace: un avviso sbagliato su una persona in
