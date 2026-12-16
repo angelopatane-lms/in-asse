@@ -1,3 +1,4 @@
+import { una } from "@/lib/db";
 import { cercaHighTicket } from "@/lib/verifica";
 
 // LA VERIFICA MENTRE SI COMPILA, non solo all'invio.
@@ -28,6 +29,10 @@ export async function POST(request: Request) {
   const dati = (await request.json().catch(() => null)) as { email?: unknown } | null;
   const email = typeof dati?.email === "string" ? dati.email.trim().toLowerCase() : "";
   if (!email || !EMAIL.test(email)) return Response.json({ stato: "non_disponibile" });
+
+  // L'elenco iscritti caricato a mano in Impostazioni vale come il servizio LMS
+  // (es. chi si è iscritto con un'altra email): lo stesso controllo dell'invio.
+  if (await una("SELECT 1 FROM iscritti WHERE email = ?", [email])) return Response.json({ stato: "idoneo" });
 
   const esito = await cercaHighTicket(email);
   // Se la verifica non risponde si tace: un avviso sbagliato su una persona in
