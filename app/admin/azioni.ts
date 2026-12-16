@@ -128,8 +128,26 @@ export async function creaUtente(fd: FormData) {
   const u = await richiediUtente("admin");
   const email = testo(fd, "email")?.toLowerCase();
   const pw = String(fd.get("password") ?? "");
-  const ruolo = fd.get("ruolo") === "admin" ? "admin" : "operatore";
+  const scelto = fd.get("ruolo") === "admin" ? "admin" : "operatore";
   if (!email || pw.length < 10) redirect("/admin/impostazioni?errore=utente");
+
+  // NESSUNO PUO' CHIUDERSI FUORI DA SOLO.
+  // Questo modulo aggiorna chi esiste gia', e la tendina parte da "operatore":
+  // il 16 dicembre 2026 l'unico amministratore del portale si e' declassato
+  // ricompilando la propria riga, e per rientrare e' servito il database.
+  // Sulla propria riga il ruolo non si tocca: nome e password si cambiano,
+  // i permessi no.
+  const ruolo = email === u.email ? u.ruolo : scelto;
+
+  // E non si resta senza amministratori: togliere il ruolo all'ultimo
+  // lascerebbe il portale senza nessuno che possa aprirlo o chiuderlo.
+  if (scelto === "operatore" && email !== u.email) {
+    const era = await una<{ ruolo: string }>("SELECT ruolo FROM utenti WHERE email = ? AND attivo = 1", [email]);
+    if (era?.ruolo === "admin") {
+      const n = await una<{ n: number }>("SELECT COUNT(*) AS n FROM utenti WHERE ruolo = 'admin' AND attivo = 1");
+      if (Number(n?.n ?? 0) <= 1) redirect("/admin/impostazioni?errore=ultimo_admin");
+    }
+  }
   await esegui(
     `INSERT INTO utenti (email, nome, ruolo, hash, creato_il) VALUES (?,?,?,?,?)
      ON CONFLICT(email) DO UPDATE SET nome=excluded.nome, ruolo=excluded.ruolo, hash=excluded.hash, attivo=1`,

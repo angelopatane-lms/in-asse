@@ -27,6 +27,7 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
       {salvato && <Avviso tipo="ok">Salvato.</Avviso>}
       {errore === "utente" && <Avviso tipo="attenzione">Email obbligatoria e password di almeno 10 caratteri.</Avviso>}
       {errore === "iscritti" && <Avviso tipo="attenzione">Nessuna email valida trovata nel file o nel testo.</Avviso>}
+      {errore === "ultimo_admin" && <Avviso tipo="attenzione">Non puoi togliere il ruolo all&apos;ultimo amministratore: il portale resterebbe senza nessuno che possa aprirlo o chiuderlo. Prima nomina un altro amministratore.</Avviso>}
       {caricati && <Avviso tipo="ok">Elenco iscritti aggiornato: {caricati} email caricate.</Avviso>}
       {hubspot
         ? <Avviso tipo="ok">Verifica HubSpot attiva: le email vengono controllate in tempo reale sui Contratti high ticket (esclusi ICMD e Amore da Favola). L&apos;elenco iscritti qui sotto resta come integrazione manuale.</Avviso>
@@ -74,7 +75,7 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
               <select name="ruolo" className="campo !py-2"><option value="operatore">Operatore (CRM e territori)</option><option value="admin">Amministratore (tutto)</option></select>
               <button className="btn-linea col-span-2">Aggiungi o aggiorna collaboratore</button>
             </form>
-            <p className="mt-3 text-xs text-grigio">Gli operatori vedono i dati personali e il CRM; solo gli amministratori inseriscono e validano i dati economici, gestiscono email e impostazioni.</p>
+            <p className="mt-3 text-xs text-grigio">Gli operatori vedono i dati personali e il CRM; solo gli amministratori inseriscono e validano i dati economici, gestiscono email e impostazioni. Reinserendo un&apos;email che esiste gi&agrave; se ne aggiornano nome, password e ruolo; sulla tua riga il ruolo resta quello che hai, per non chiuderti fuori da solo.</p>
           </Riquadro>
           <Riquadro titolo="Candidature di prova">
             <p className="mb-3 text-sm">Candidature di prova presenti: <strong>{Number(prove?.n ?? 0)}</strong></p>
