@@ -17,14 +17,19 @@ interface Props {
   dichiarazioni: { campo: string; testo: string }[];
   privacyUrl: string;
   prova: boolean;
+  /** Email già inserita nell'ingresso: precompila il campo. */
+  emailIniziale?: string;
+  /** true se l'ingresso l'ha già verificata come idonea: non si ricontrolla finché non cambia. */
+  emailVerificata?: boolean;
 }
 
-export function FormCandidatura({ sezioni, dichiarazioni, privacyUrl, prova }: Props) {
+export function FormCandidatura({ sezioni, dichiarazioni, privacyUrl, prova, emailIniziale, emailVerificata }: Props) {
   const [esito, azione, inAttesa] = useActionState<EsitoInvio, FormData>(inviaCandidatura, {});
   const err = esito.errori ?? {};
   const val = esito.valori ?? {};
-  const [statoEmail, setStatoEmail] = useState<StatoEmail>("ignoto");
-  const bloccato = statoEmail === "non_idoneo";
+  const [statoEmail, setStatoEmail] = useState<StatoEmail>(emailVerificata ? "idoneo" : "ignoto");
+  // Le candidature di PROVA degli utenti collegati sono esentate anche sul server.
+  const bloccato = statoEmail === "non_idoneo" && !prova;
 
   return (
     <form action={azione} className="mt-12 space-y-12" noValidate>
@@ -43,7 +48,8 @@ export function FormCandidatura({ sezioni, dichiarazioni, privacyUrl, prova }: P
               {d.tipo === "email" ? (
                 <CampoEmail
                   d={d}
-                  valore={val[d.campo]}
+                  valore={val[d.campo] ?? emailIniziale}
+                  verificata={emailVerificata ? emailIniziale : undefined}
                   errore={err[d.campo]}
                   stato={statoEmail}
                   setStato={setStatoEmail}
@@ -198,19 +204,21 @@ function CampoCitta(props: { id: string; name: string; defaultValue?: string; re
 function CampoEmail({
   d,
   valore,
+  verificata,
   errore,
   stato,
   setStato,
 }: {
   d: Domanda;
   valore?: string;
+  verificata?: string;
   errore?: string;
   stato: StatoEmail;
   setStato: (s: StatoEmail) => void;
 }) {
   const [testo, setTesto] = useState(valore ?? "");
   const giro = useRef(0);
-  const ultimaChiesta = useRef<string>("");
+  const ultimaChiesta = useRef<string>(verificata?.trim().toLowerCase() ?? "");
 
   const verifica = async (email: string) => {
     const pulita = email.trim().toLowerCase();

@@ -1,5 +1,5 @@
 import { Logo } from "@/components/Logo";
-import { FormCandidatura } from "@/components/FormCandidatura";
+import { IngressoCandidatura } from "@/components/IngressoCandidatura";
 import { utenteCorrente } from "@/lib/auth";
 import { CHIUSURA, FIRMA, INTRODUZIONE, SCADENZA_TESTO, SEZIONI, DICHIARAZIONI } from "@/lib/testi";
 import { statoModulo } from "./azioni-candidatura";
@@ -45,7 +45,7 @@ export default async function Pagina() {
         </div>
 
         {(!anteprima || utente) && (
-          <FormCandidatura sezioni={SEZIONI} dichiarazioni={DICHIARAZIONI} privacyUrl={stato.privacy} prova={anteprima} />
+          <IngressoCandidatura sezioni={SEZIONI} dichiarazioni={DICHIARAZIONI} privacyUrl={stato.privacy} prova={anteprima} />
         )}
 
         <footer className="mt-16 border-t border-linea pt-10 text-center">
