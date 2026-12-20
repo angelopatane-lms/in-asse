@@ -48,6 +48,24 @@ export async function aggiornaCrm(codice: string, fd: FormData) {
   redirect(`/admin/candidati/${codice}?salvato=1`);
 }
 
+// Voto manuale 1–10 del team (admin e operatori). Vuoto = nessun voto.
+export async function aggiornaVoto(codice: string, fd: FormData) {
+  const u = await richiediUtente();
+  const id = await idDaCodice(codice);
+  const grezzo = String(fd.get("voto") ?? "").trim();
+  const n = grezzo === "" ? null : Number(grezzo);
+  if (n != null && (!Number.isInteger(n) || n < 1 || n > 10)) throw new Error("Il voto va da 1 a 10");
+  const prima = await una<{ voto: number | null }>("SELECT voto FROM crm WHERE candidatura_id = ?", [id]);
+  await esegui("UPDATE crm SET voto=?, voto_da=?, voto_il=?, aggiornato_il=? WHERE candidatura_id=?", [
+    n, n == null ? null : u.email, n == null ? null : adesso(), adesso(), id,
+  ]);
+  const vecchio = prima?.voto == null ? "nessuno" : `${prima.voto}/10`;
+  await registra(u.email, id, "Voto aggiornato", `${vecchio} → ${n == null ? "nessuno" : `${n}/10`}`);
+  revalidatePath(`/admin/candidati/${codice}`);
+  revalidatePath("/admin/candidati");
+  redirect(`/admin/candidati/${codice}?salvato=1`);
+}
+
 const CAMPI_MONITORAGGIO = [
   "investimento", "programmi_venduti", "programmi_incassati", "valore_vendite", "compensi_maturati",
   "compensi_liquidati", "storni", "importo_riconosciuto", "formazione_pct", "contatti", "appuntamenti", "contratti",

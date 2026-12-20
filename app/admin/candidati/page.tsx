@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Riquadro, Stato, Titolo } from "@/components/Ui";
-import { dataIt } from "@/lib/calcoli";
+import { confrontaPerVoto, dataIt, dettaglioPunteggio } from "@/lib/calcoli";
 import { caricaCandidati } from "@/lib/dati";
 import { STATI_CANDIDATURA } from "@/lib/testi";
 
@@ -15,6 +15,9 @@ export default async function Candidati({ searchParams }: { searchParams: Promis
       (!f.followup || x.scadenza) &&
       (!q || [x.nome, x.email, x.telefono, x.citta_desiderata, x.codice].some((v) => v?.toLowerCase().includes(q))),
   );
+  // Ordine predefinito: per voto (manuale, poi automatico). ?ordine=data torna alla più recente in alto.
+  const perData = f.ordine === "data";
+  if (!perData) c.sort(confrontaPerVoto);
   const regioni = [...new Set(tutti.map((x) => x.regione).filter(Boolean))].sort() as string[];
 
   return (
@@ -32,6 +35,10 @@ export default async function Candidati({ searchParams }: { searchParams: Promis
         </select>
         <label className="flex items-center gap-2 px-2"><input type="checkbox" name="followup" value="1" defaultChecked={!!f.followup} /> Follow-up entro 7 giorni</label>
         <label className="flex items-center gap-2 px-2"><input type="checkbox" name="prove" value="1" defaultChecked={f.prove === "1"} /> Mostra prove</label>
+        <select name="ordine" defaultValue={perData ? "data" : ""} className="campo !w-auto !py-2" aria-label="Ordine">
+          <option value="">Ordina per voto</option>
+          <option value="data">Ordina per data</option>
+        </select>
         <button className="btn-linea">Filtra</button>
         <a href="/admin/esporta?tipo=crm" className="btn-linea ml-auto">Esporta CSV</a>
       </form>
@@ -40,7 +47,7 @@ export default async function Candidati({ searchParams }: { searchParams: Promis
         <table className="tabella">
           <thead>
             <tr>
-              <th>ID</th><th>Data</th><th>Nome e cognome</th><th>Programma</th><th>Telefono</th><th>Email</th><th>Residenza</th><th>Città desiderata</th>
+              <th>ID</th><th title="Voto del team se c'è, altrimenti punteggio automatico indicativo">Voto</th><th>Data</th><th>Nome e cognome</th><th>Programma</th><th>Telefono</th><th>Email</th><th>Residenza</th><th>Città desiderata</th>
               <th>Prov.</th><th>Regione</th><th>Ore/sett.</th><th>Vendita</th><th>Impresa</th><th>Team</th><th>Responsabile</th>
               <th>Stato</th><th>Ultimo contatto</th><th>Prossima azione</th><th>Data</th>
             </tr>
@@ -51,6 +58,11 @@ export default async function Candidati({ searchParams }: { searchParams: Promis
                 <td className="whitespace-nowrap">
                   <Link className="font-medium text-oro-scuro underline" href={`/admin/candidati/${x.codice}`}>{x.codice}</Link>
                   {x.duplicati.length > 0 && <span className="etichetta ml-1 border-amber-300 bg-amber-50" title={`Stessa email o telefono di ${x.duplicati.join(", ")}`}>duplicato?</span>}
+                </td>
+                <td className="whitespace-nowrap">
+                  {x.voto != null
+                    ? <strong title={`Voto di ${x.voto_da ?? "—"}. Automatico: ${x.punteggio.totale} (${dettaglioPunteggio(x.punteggio)})`}>{x.voto}/10</strong>
+                    : <span className={x.esclusoDalVoto ? "text-zinc-400" : "text-grigio"} title={`${dettaglioPunteggio(x.punteggio)}${x.esclusoDalVoto ? " · prova: fuori dall'ordine per voto" : ""}`}>auto {x.punteggio.totale}</span>}
                 </td>
                 <td>{dataIt(x.creata_il)}</td>
                 <td className="whitespace-nowrap font-medium">{x.nome}</td>
@@ -70,11 +82,11 @@ export default async function Candidati({ searchParams }: { searchParams: Promis
                 <td className={x.scadenza === "scaduta" ? "font-semibold text-red-700" : x.scadenza === "oggi" ? "font-semibold text-amber-700" : ""}>{dataIt(x.data_prossima_azione)}</td>
               </tr>
             ))}
-            {!c.length && <tr><td colSpan={19} className="text-grigio">Nessun candidato.</td></tr>}
+            {!c.length && <tr><td colSpan={20} className="text-grigio">Nessun candidato.</td></tr>}
           </tbody>
         </table>
       </Riquadro>
-      <p className="mt-2 text-xs text-grigio">{c.length} candidati mostrati su {tutti.length}.</p>
+      <p className="mt-2 text-xs text-grigio">{c.length} candidati mostrati su {tutti.length}. {perData ? "Ordine per data." : "Ordine per voto: prima i voti del team, poi il punteggio automatico (indicativo, calcolato dalle risposte: la decisione resta del responsabile)."}</p>
     </>
   );
 }

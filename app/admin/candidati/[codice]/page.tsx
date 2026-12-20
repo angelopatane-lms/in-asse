@@ -5,7 +5,7 @@ import { dataOraIt, euro, pct } from "@/lib/calcoli";
 import { caricaCandidato } from "@/lib/dati";
 import { tutte } from "@/lib/db";
 import { DICHIARAZIONI, DOMANDE, STATI_CANDIDATURA, VALUTAZIONI_ESPERIENZA } from "@/lib/testi";
-import { aggiornaCrm, aggiornaMonitoraggio, eliminaCandidatura } from "../../azioni";
+import { aggiornaCrm, aggiornaMonitoraggio, aggiornaVoto, eliminaCandidatura } from "../../azioni";
 
 export default async function Scheda({ params, searchParams }: { params: Promise<{ codice: string }>; searchParams: Promise<{ salvato?: string }> }) {
   const { codice } = await params;
@@ -26,6 +26,39 @@ export default async function Scheda({ params, searchParams }: { params: Promise
       {salvato && <Avviso tipo="ok">Modifiche salvate.</Avviso>}
       {Number(c.prova) === 1 && <Avviso>Questa è una candidatura di PROVA: non compare in dashboard e statistiche.</Avviso>}
       {c.duplicati.length > 0 && <Avviso tipo="attenzione">Possibile duplicato: stessa email o telefono di {c.duplicati.join(", ")}.</Avviso>}
+
+      <Riquadro titolo="Valutazione" className="mb-6">
+        <div className="grid gap-6 md:grid-cols-2">
+          <form action={aggiornaVoto.bind(null, c.codice)} className="text-sm">
+            <p className="text-xs uppercase tracking-wider text-grigio">Voto del team</p>
+            <p className="mt-1 font-serif text-3xl font-semibold">{c.voto != null ? `${c.voto}/10` : "—"}</p>
+            {c.voto != null && <p className="text-xs text-grigio">Dato da {c.voto_da ?? "—"} il {dataOraIt(c.voto_il)}</p>}
+            <div className="mt-3 flex items-end gap-2">
+              <label className="block">
+                <span className="mb-1 block text-xs text-grigio">Voto da 1 a 10 (vuoto = nessun voto)</span>
+                <select name="voto" defaultValue={c.voto == null ? "" : String(c.voto)} className="campo !w-40 !py-2">
+                  <option value="">Nessun voto</option>
+                  {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+              <button className="btn-oro !py-2.5">Salva voto</button>
+            </div>
+            <p className="mt-2 text-xs text-grigio">Il voto del team scavalca il punteggio automatico nell&apos;ordine della lista.</p>
+          </form>
+          <div className="text-sm">
+            <p className="text-xs uppercase tracking-wider text-grigio">Punteggio automatico</p>
+            <p className="mt-1 font-serif text-3xl font-semibold">{c.punteggio.totale}<span className="text-base text-grigio">/100</span></p>
+            <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+              <li>Ore settimanali: <strong>{c.punteggio.ore}</strong>/25</li>
+              <li>Esperienza: <strong>{c.punteggio.esperienza}</strong>/45</li>
+              <li>Concretezza risposte: <strong>{c.punteggio.concretezza}</strong>/20</li>
+              <li>Territorio: <strong>{c.punteggio.territorio}</strong>/10</li>
+            </ul>
+            <p className="mt-2 text-xs text-grigio">Indicativo, calcolato dalle risposte: la decisione resta del responsabile.</p>
+            {c.esclusoDalVoto && <p className="mt-1 text-xs text-amber-800">Candidatura di prova: fuori dall&apos;ordine per voto.</p>}
+          </div>
+        </div>
+      </Riquadro>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Riquadro titolo="Gestione (CRM)">

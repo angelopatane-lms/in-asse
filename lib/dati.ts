@@ -1,6 +1,7 @@
 import "server-only";
 import { tutte } from "./db";
-import { calcola, oggiRoma, type Monitoraggio } from "./calcoli";
+import { calcola, calcolaPunteggio, oggiRoma, type Monitoraggio, type Punteggio } from "./calcoli";
+import { trovaComune } from "./comuni";
 
 export interface Candidato extends Partial<Monitoraggio> {
   id: number;
@@ -43,9 +44,18 @@ export interface Candidato extends Partial<Monitoraggio> {
   prossima_azione: string | null;
   data_prossima_azione: string | null;
   note: string | null;
+  voto: number | null;
+  voto_da: string | null;
+  voto_il: string | null;
 }
 
-export type CandidatoCalcolato = Candidato & ReturnType<typeof calcola> & { scadenza: "scaduta" | "oggi" | "settimana" | null; duplicati: string[] };
+export type CandidatoCalcolato = Candidato & ReturnType<typeof calcola> & {
+  scadenza: "scaduta" | "oggi" | "settimana" | null;
+  duplicati: string[];
+  punteggio: Punteggio;
+  /** PROVE e candidature non verificate: fuori dall'ordine per voto, in fondo alla lista. */
+  esclusoDalVoto: boolean;
+};
 
 const NUMERICI = [
   "investimento", "programmi_venduti", "programmi_incassati", "valore_vendite", "compensi_maturati",
@@ -56,6 +66,7 @@ export async function caricaCandidati(conProve = false): Promise<CandidatoCalcol
   const righe = await tutte<Candidato>(
     `SELECT c.*, r.provincia, r.sigla, r.regione, r.comune_riconosciuto, r.val_vendita, r.val_impresa, r.val_team,
             r.responsabile, r.stato, r.ultimo_contatto, r.prossima_azione, r.data_prossima_azione, r.note,
+            r.voto, r.voto_da, r.voto_il,
             m.investimento, m.programmi_venduti, m.programmi_incassati, m.valore_vendite, m.compensi_maturati,
             m.compensi_liquidati, m.storni, m.importo_riconosciuto, m.validato_da, m.validato_il, m.formazione_pct,
             m.contatti, m.appuntamenti, m.contratti
@@ -70,6 +81,7 @@ export async function caricaCandidati(conProve = false): Promise<CandidatoCalcol
   return righe.map((c) => {
     for (const k of NUMERICI) if (c[k] != null) (c as unknown as Record<string, unknown>)[k] = Number(c[k]);
     c.id = Number(c.id);
+    c.voto = c.voto == null ? null : Number(c.voto);
     const d = c.data_prossima_azione;
     const scadenza = !d || ["Selezionato", "Non selezionato", "Ritirato"].includes(c.stato)
       ? null
@@ -78,7 +90,9 @@ export async function caricaCandidati(conProve = false): Promise<CandidatoCalcol
     const duplicati = righe
       .filter((x) => x.id !== c.id && (x.codice === c.duplicato_di || x.duplicato_di === c.codice))
       .map((x) => x.codice);
-    return { ...c, ...calcola(c), scadenza, duplicati } as CandidatoCalcolato;
+    const punteggio = calcolaPunteggio({ ...c, comuneUnivoco: !!trovaComune(c.citta_desiderata) });
+    const esclusoDalVoto = Number(c.prova) === 1 || /prova/i.test(c.programma ?? "");
+    return { ...c, ...calcola(c), scadenza, duplicati, punteggio, esclusoDalVoto } as CandidatoCalcolato;
   });
 }
 

@@ -62,3 +62,78 @@ export const dataOraIt = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString("it-IT", { timeZone: "Europe/Rome", dateStyle: "short", timeStyle: "short" }) : "—";
 
 export const oggiRoma = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }); // YYYY-MM-DD
+
+// PUNTEGGIO AUTOMATICO 0–100, calcolato dalle risposte.
+// È solo un ordine di lettura per il team: la decisione resta del responsabile.
+// Funzione pura: riceve i dati già pronti (il riconoscimento del comune lo fa chi chiama).
+export interface DatiPunteggio {
+  ore_settimana: string;
+  val_vendita: string | null;
+  val_impresa: string | null;
+  val_team: string | null;
+  esp_vendita: string;
+  esp_impresa: string;
+  esp_team: string;
+  perche_te: string;
+  impegno_tre_mesi: string;
+  comuneUnivoco: boolean;
+}
+
+export interface Punteggio {
+  totale: number;
+  ore: number;
+  esperienza: number;
+  concretezza: number;
+  territorio: number;
+}
+
+export function puntiOre(ore: string): number {
+  const t = (ore ?? "").toLowerCase();
+  if (t.includes("tempo pieno") || t.includes("oltre 30")) return 25;
+  if (t.includes("21 a 30")) return 22;
+  if (t.includes("11 a 20")) return 15;
+  if (t.includes("5 a 10")) return 5;
+  return 0; // "Meno di 5 ore" o risposta mancante
+}
+
+export function puntiEsperienza(v: string | null): number {
+  return v === "Sì" ? 15 : v === "No" ? 0 : 7; // "Da valutare" o vuoto
+}
+
+export function puntiConcretezza(risposta: string): number {
+  const n = (risposta ?? "").trim().length;
+  return n < 40 ? 0 : n < 120 ? 2 : 4;
+}
+
+export function calcolaPunteggio(d: DatiPunteggio): Punteggio {
+  const ore = puntiOre(d.ore_settimana);
+  const esperienza = puntiEsperienza(d.val_vendita) + puntiEsperienza(d.val_impresa) + puntiEsperienza(d.val_team);
+  const concretezza = [d.esp_vendita, d.esp_impresa, d.esp_team, d.perche_te, d.impegno_tre_mesi]
+    .map(puntiConcretezza)
+    .reduce((a, b) => a + b, 0);
+  const territorio = d.comuneUnivoco ? 10 : 0;
+  return { totale: ore + esperienza + concretezza + territorio, ore, esperienza, concretezza, territorio };
+}
+
+export const dettaglioPunteggio = (p: Punteggio) =>
+  `Ore ${p.ore}/25 · Esperienza ${p.esperienza}/45 · Concretezza ${p.concretezza}/20 · Territorio ${p.territorio}/10`;
+
+// Ordine della lista Candidati: prima chi ha un voto manuale (dal più alto), poi gli altri per
+// punteggio automatico decrescente; a parità, la candidatura più recente. Le PROVE vanno in fondo.
+export interface Ordinabile {
+  voto: number | null;
+  punteggio: Punteggio;
+  creata_il: string;
+  esclusoDalVoto: boolean;
+}
+
+export function confrontaPerVoto(a: Ordinabile, b: Ordinabile): number {
+  if (a.esclusoDalVoto !== b.esclusoDalVoto) return a.esclusoDalVoto ? 1 : -1;
+  if (!a.esclusoDalVoto) {
+    const am = a.voto != null, bm = b.voto != null;
+    if (am !== bm) return am ? -1 : 1;
+    if (am && bm && a.voto !== b.voto) return b.voto! - a.voto!;
+    if (!am && a.punteggio.totale !== b.punteggio.totale) return b.punteggio.totale - a.punteggio.totale;
+  }
+  return b.creata_il.localeCompare(a.creata_il);
+}

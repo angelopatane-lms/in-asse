@@ -120,7 +120,12 @@ export async function db(): Promise<Client> {
       await c.execute("PRAGMA foreign_keys = ON");
       await c.batch(SCHEMA, "write");
       // Migrazioni: colonne aggiunte dopo la prima pubblicazione (ignora se già presenti)
-      for (const m of ["ALTER TABLE candidature ADD COLUMN programma TEXT"]) {
+      for (const m of [
+        "ALTER TABLE candidature ADD COLUMN programma TEXT",
+        "ALTER TABLE crm ADD COLUMN voto INTEGER",
+        "ALTER TABLE crm ADD COLUMN voto_da TEXT",
+        "ALTER TABLE crm ADD COLUMN voto_il TEXT",
+      ]) {
         try { await c.execute(m); } catch { /* colonna già esistente */ }
       }
     })();
