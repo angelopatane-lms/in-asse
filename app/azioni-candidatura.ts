@@ -105,7 +105,7 @@ export async function inviaCandidatura(_prec: EsitoInvio, fd: FormData): Promise
     if (hubspotGiu) return { valori, messaggio: "Verifica momentaneamente non disponibile, riprova tra qualche minuto." };
     return {
       valori,
-      errori: { email: "Questa email non risulta tra gli iscritti ai programmi Leone Master School. Usa l'email con cui ti sei iscritto al tuo programma oppure contatta il tuo consulente." },
+      errori: { email: "Questa email non risulta nei nostri programmi. Prova con un'altra tua email o con quella di chi ha acquistato il programma. Se non funziona, scrivi al tuo tutor." },
       messaggio: "Controlla i campi evidenziati.",
     };
   }

@@ -11,7 +11,7 @@ import type { Domanda } from "@/lib/testi";
 // Il controllo vero resta sul server all'invio: questo è solo l'ingresso.
 
 const MESSAGGIO_NON_ISCRITTO =
-  "Questa email non risulta tra gli iscritti ai programmi Leone Master School. Usa l'email con cui ti sei iscritto al tuo programma oppure contatta il tuo consulente.";
+  "Questa email non risulta nei nostri programmi. Prova con un'altra tua email o con quella di chi ha acquistato il programma. Se non funziona, scrivi al tuo tutor.";
 
 type Stato = "inizio" | "controllo" | "non_idoneo" | "aperto";
 
